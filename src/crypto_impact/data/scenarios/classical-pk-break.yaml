@@ -1,0 +1,28 @@
+schema_version: 0
+id: SCN-CLASSICAL-PK-BREAK
+kind: algorithmic
+status: scenario
+title: Classical public-key cryptography broken (RSA, finite-field and elliptic-curve discrete log)
+summary: >-
+  Exercise scenario. Integer factorisation and discrete logarithms (finite fields and
+  elliptic curves) become solvable in practice, as with a cryptographically relevant quantum
+  computer or an equivalent classical breakthrough. Data already captured can be decrypted
+  and signatures can be forged. Hybrid constructions stay safe as long as their
+  post-quantum part holds.
+published: 2026-12-05
+references:
+  - url: https://www.cisa.gov/sites/default/files/2023-08/Quantum%20Readiness_Final_CLEAR_508c%20%283%29.pdf
+    title: "CISA, NSA, NIST - Quantum-Readiness: Migration to Post-Quantum Cryptography (2023)"
+impact:
+  confidentiality: retroactive
+  authenticity: immediate
+affects:
+  - family: IFP
+  - family: DLP-FF
+  - family: ECDLP
+remediation:
+  summary: >-
+    Move key establishment to ML-KEM (hybrid with X25519 or P-256 during the transition) and
+    signatures to ML-DSA or SLH-DSA. Start with long-lived secrets and long-lived roots of
+    trust (PKI roots, code and firmware signing).
+  recommended: [ML-KEM, ML-DSA, SLH-DSA]

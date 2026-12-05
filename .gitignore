@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Never commit key material
+*.key
+*.p12
+*.pfx
+
+# Local scan output
+/out/
+*.sarif
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

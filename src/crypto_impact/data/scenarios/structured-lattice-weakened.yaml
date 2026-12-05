@@ -1,0 +1,27 @@
+schema_version: 0
+id: SCN-STRUCTURED-LATTICE-WEAKENED
+kind: algorithmic
+status: scenario
+title: Structured lattices weakened (ML-KEM, ML-DSA, Falcon)
+summary: >-
+  Exercise scenario. A hypothetical practical attack on structured lattices (Module-LWE,
+  Module-SIS, NTRU). Published research on structured lattices is not practical against the
+  ML-KEM and ML-DSA parameter sets; this scenario measures crypto-agility, i.e. what would
+  remain protected by hybrid modes or by schemes resting on other families.
+published: 2026-12-05
+references:
+  - url: https://www.anthropic.com/news/joint-statement-cryptography
+    title: Anthropic and OpenAI joint statement on cryptography (December 2026)
+  - url: https://github.com/anthropics/formal-math/tree/main/lattices
+    title: Papers and Lean formalisation of results on lattice problems
+impact:
+  confidentiality: retroactive
+  authenticity: immediate
+affects:
+  - family: LAT-STRUCT
+remediation:
+  summary: >-
+    Keep hybrid key establishment during the transition, diversify signatures with SLH-DSA
+    (hash-based), and keep the ability to switch to code-based (HQC) or unstructured-lattice
+    (FrodoKEM) key establishment.
+  recommended: [SLH-DSA, HQC, FrodoKEM]

@@ -1,0 +1,98 @@
+# Each entry is an invalid advisory and a fragment of the expected error message.
+- error: "unknown family 'QUANTUM'"
+  advisory:
+    schema_version: 0
+    id: BAD-FAMILY
+    kind: algorithmic
+    status: scenario
+    title: Unknown family
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ family: QUANTUM }]
+
+- error: "a matcher needs at least one field"
+  advisory:
+    schema_version: 0
+    id: BAD-EMPTY-MATCHER
+    kind: algorithmic
+    status: scenario
+    title: Empty matcher
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{}]
+
+- error: "needs at least one 'affects' matcher"
+  advisory:
+    schema_version: 0
+    id: BAD-NO-AFFECTS
+    kind: algorithmic
+    status: scenario
+    title: No matcher
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+
+- error: "needs at least one 'packages' entry"
+  advisory:
+    schema_version: 0
+    id: BAD-NO-PACKAGES
+    kind: implementation
+    status: published
+    title: No package
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+
+- error: "String should match pattern"
+  advisory:
+    schema_version: 0
+    id: lower-case-id
+    kind: algorithmic
+    status: scenario
+    title: Bad identifier
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ family: IFP }]
+
+- error: "unknown algorithm family 'RSA-9000'"
+  advisory:
+    schema_version: 0
+    id: BAD-ALGORITHM
+    kind: algorithmic
+    status: scenario
+    title: Unknown algorithm
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ algorithm_family: RSA-9000 }]
+
+- error: "Extra inputs are not permitted"
+  advisory:
+    schema_version: 0
+    id: BAD-EXTRA-FIELD
+    kind: algorithmic
+    status: scenario
+    title: Typo in a field name
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ famly: IFP }]
+
+- error: "give at least one of lt, lte, gt, gte, eq"
+  advisory:
+    schema_version: 0
+    id: BAD-RANGE
+    kind: algorithmic
+    status: scenario
+    title: Empty range
+    published: 2026-12-05
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ family: IFP, key_size: {} }]
+
+- error: "'updated' is earlier than 'published'"
+  advisory:
+    schema_version: 0
+    id: BAD-DATES
+    kind: algorithmic
+    status: scenario
+    title: Dates in the wrong order
+    published: 2026-12-05
+    updated: 2026-01-01
+    impact: { confidentiality: none, authenticity: none }
+    affects: [{ family: IFP }]

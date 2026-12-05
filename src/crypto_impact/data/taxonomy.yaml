@@ -1,0 +1,418 @@
+# crypto-impact taxonomy.
+#
+# Maps cryptographic identifiers (CycloneDX algorithmFamily values, OIDs, TLS group and
+# signature-scheme names, free-form algorithm names) to *security expressions* over
+# mathematical assumption families. See docs/taxonomy.md for the semantics.
+#
+# Expression syntax:
+#   "FAMILY"              leaf; the algorithm defaults to the entry key
+#   "FAMILY:Algorithm"    leaf with an explicit algorithm
+#   {all: [e1, e2, ...]}  security needs every part (broken if any part is broken)
+#   {any: [e1, e2, ...]}  hybrid / composite (broken only if every part is broken)
+#   {one_of: [e1, ...]}   exactly one part is in use, but we do not know which
+#   "UNKNOWN"             nothing known
+
+version: "2026-12-05"
+
+families:
+  IFP:
+    title: Integer factorisation
+    shor_vulnerable: true
+    examples: [RSA]
+  DLP-FF:
+    title: Discrete logarithm in finite fields
+    shor_vulnerable: true
+    examples: [DSA, FFDH, ElGamal, SRP]
+  ECDLP:
+    title: Elliptic-curve discrete logarithm (including pairing-based schemes)
+    shor_vulnerable: true
+    examples: [ECDSA, ECDH, EdDSA, X25519, BLS]
+  LAT-STRUCT:
+    title: Structured lattices (Module-LWE, Module-SIS, NTRU)
+    shor_vulnerable: false
+    examples: [ML-KEM, ML-DSA, Falcon]
+  LAT-UNSTRUCT:
+    title: Unstructured lattices (plain LWE)
+    shor_vulnerable: false
+    examples: [FrodoKEM]
+  CODE:
+    title: Error-correcting codes
+    shor_vulnerable: false
+    examples: [HQC, BIKE, Classic-McEliece]
+  HASH:
+    title: Hash functions (and constructions resting only on them)
+    shor_vulnerable: false
+    note: Grover-type attacks reduce margins but do not break well-sized hashes.
+    examples: [SHA-2, SHA-3, SLH-DSA, LMS, XMSS, HMAC]
+  SYM:
+    title: Symmetric primitives (block and stream ciphers, ciphers used as PRF/MAC)
+    shor_vulnerable: false
+    note: Grover-type attacks reduce margins; 256-bit keys keep a large margin.
+    examples: [AES, ChaCha20]
+
+# Generic algorithm names used when a source does not say which precise variant is in use
+# (e.g. "RSA-2048" may be a signature or an encryption key). An advisory naming a member
+# matches a generic leaf as "possibly affected"; an advisory naming the generic group
+# matches every member.
+generic_algorithms:
+  RSA:
+    family: IFP
+    members: [RSASSA-PKCS1, RSASSA-PSS, RSAES-OAEP, RSAES-PKCS1, RSA-X931]
+  EC:
+    family: ECDLP
+    members: [ECDSA, ECDH, EdDSA, ECIES, SM2, X3DH, MQV]
+  Kyber:
+    family: LAT-STRUCT
+    members: []
+    note: Pre-standard round-3 Kyber; differs from FIPS 203 ML-KEM.
+  Dilithium:
+    family: LAT-STRUCT
+    members: []
+    note: Pre-standard round-3 Dilithium; differs from FIPS 204 ML-DSA.
+  SPHINCS+:
+    family: HASH
+    members: []
+    note: Pre-standard SPHINCS+; differs from FIPS 205 SLH-DSA.
+
+# Every CycloneDX algorithmFamily value (enum in cryptography-defs.schema.json plus the
+# registry in cryptography-defs.json) must appear here; tests enforce it.
+algorithm_families:
+  # --- Integer factorisation
+  RSASSA-PKCS1: IFP
+  RSASSA-PSS: IFP
+  RSAES-OAEP: IFP
+  RSAES-PKCS1: IFP
+  RSA-X931: IFP
+
+  # --- Discrete logarithm, finite fields
+  DSA: DLP-FF
+  FFDH: DLP-FF
+  ElGamal: DLP-FF
+  SRP: DLP-FF
+  MQV: { one_of: [DLP-FF, ECDLP] } # FFMQV or ECMQV
+  J-PAKE: { one_of: [DLP-FF, ECDLP] } # finite-field group or elliptic curve
+  SPAKE2: { one_of: [ECDLP, DLP-FF] }
+  SPAKE2PLUS: { one_of: [ECDLP, DLP-FF] }
+
+  # --- Elliptic curves (including pairings)
+  ECDSA: ECDLP
+  ECDH: ECDLP
+  EdDSA: ECDLP
+  ECIES: ECDLP
+  SM2: ECDLP
+  SM9: ECDLP # pairing-based
+  BLS: ECDLP # pairing-based
+  X3DH: ECDLP
+  OPAQUE: ECDLP
+  GOST: { one_of: [ECDLP, SYM, HASH] } # GOST R 34.10 signatures, 28147/Magma/Kuznyechik ciphers, 34.11 hashes
+  HPKE: { one_of: [ECDLP, LAT-STRUCT] } # depends on the KEM (DHKEM or ML-KEM based)
+
+  # --- Post-quantum
+  ML-KEM: LAT-STRUCT
+  ML-DSA: LAT-STRUCT
+  Falcon: LAT-STRUCT
+  FrodoKEM: LAT-UNSTRUCT
+  BIKE: CODE
+  HQC: CODE
+  Classic-McEliece: CODE
+  SLH-DSA: HASH
+  LMS: HASH
+  XMSS: HASH
+  Composite-ML-DSA:
+    any:
+      - "LAT-STRUCT:ML-DSA"
+      - { one_of: ["IFP:RSA", "ECDLP:EC"] }
+
+  # --- Hash functions
+  SHA-1: HASH
+  SHA-2: HASH
+  SHA-3: HASH
+  MD2: HASH
+  MD4: HASH
+  MD5: HASH
+  RIPEMD: HASH
+  Whirlpool: HASH
+  BLAKE2: HASH
+  BLAKE3: HASH
+  SM3: HASH
+  TUAK: HASH # Keccak-based 3GPP functions
+
+  # --- Symmetric ciphers
+  3DES: SYM
+  AES: SYM
+  ARIA: SYM
+  Blowfish: SYM
+  CAMELLIA: SYM
+  CAST5: SYM
+  CAST6: SYM
+  ChaCha: SYM
+  ChaCha20: SYM
+  DES: SYM
+  IDEA: SYM
+  RC2: SYM
+  RC4: SYM
+  RC5: SYM
+  RC6: SYM
+  SEED: SYM
+  Serpent: SYM
+  SM4: SYM
+  Skipjack: SYM
+  Twofish: SYM
+  Salsa20: SYM
+  HC: SYM
+  RABBIT: SYM
+  ZUC: SYM
+  SNOW3G: SYM
+  A5/1: SYM
+  A5/2: SYM
+  CMEA: SYM
+  Ascon: SYM # permutation-based AEAD / hash / XOF
+  MILENAGE: SYM # AES-based 3GPP functions
+  3GPP-XOR: SYM
+
+  # --- MACs, KDFs, password hashing, DRBGs (classified by their underlying primitive)
+  HMAC: HASH
+  CMAC: SYM
+  UMAC: SYM
+  Poly1305: SYM
+  SipHash: SYM
+  HKDF: HASH
+  PBKDF1: HASH
+  PBKDF2: HASH
+  PBMAC1: HASH
+  PBES1: { all: [HASH, SYM] }
+  PBES2: { all: [HASH, SYM] }
+  SP800-108: { one_of: [HASH, SYM] } # HMAC, CMAC or KMAC based
+  SP800-56C: { one_of: [HASH, SYM] }
+  ANSI-KDF: HASH
+  SSH-KDF: HASH
+  TLS-PRF: HASH
+  IKE-PRF: HASH
+  Argon2: HASH
+  scrypt: HASH
+  yescrypt: HASH
+  bcrypt: SYM # Blowfish-based
+  CTR_DRBG: SYM
+  HMAC_DRBG: HASH
+  Hash_DRBG: HASH
+  Fortuna: { all: [SYM, HASH] }
+  Yarrow: { all: [SYM, HASH] }
+
+# Object identifiers. Verified against OpenSSL 4.1's object database except where a
+# source is given.
+oids:
+  # RSA
+  "1.2.840.113549.1.1.1": { name: rsaEncryption, expr: "IFP:RSA" }
+  "1.2.840.113549.1.1.5": { name: sha1WithRSAEncryption, expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-1"] } }
+  "1.2.840.113549.1.1.7": { name: id-RSAES-OAEP, expr: "IFP:RSAES-OAEP" }
+  "1.2.840.113549.1.1.10": { name: id-RSASSA-PSS, expr: "IFP:RSASSA-PSS" }
+  "1.2.840.113549.1.1.11": { name: sha256WithRSAEncryption, expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-2"] } }
+  "1.2.840.113549.1.1.12": { name: sha384WithRSAEncryption, expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-2"] } }
+  "1.2.840.113549.1.1.13": { name: sha512WithRSAEncryption, expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-2"] } }
+  "1.2.840.113549.1.1.14": { name: sha224WithRSAEncryption, expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-2"] } }
+  # DSA / DH
+  "1.2.840.10040.4.1": { name: id-dsa, expr: "DLP-FF:DSA" }
+  "1.2.840.10040.4.3": { name: dsa-with-sha1, expr: { all: ["DLP-FF:DSA", "HASH:SHA-1"] } }
+  "2.16.840.1.101.3.4.3.1": { name: dsa-with-sha224, expr: { all: ["DLP-FF:DSA", "HASH:SHA-2"] } }
+  "2.16.840.1.101.3.4.3.2": { name: dsa-with-sha256, expr: { all: ["DLP-FF:DSA", "HASH:SHA-2"] } }
+  "1.2.840.10046.2.1": { name: dhpublicnumber, expr: "DLP-FF:FFDH" }
+  "1.2.840.113549.1.3.1": { name: dhKeyAgreement, expr: "DLP-FF:FFDH" }
+  # Elliptic curves
+  "1.2.840.10045.2.1": { name: id-ecPublicKey, expr: "ECDLP:EC" }
+  "1.2.840.10045.4.1": { name: ecdsa-with-SHA1, expr: { all: ["ECDLP:ECDSA", "HASH:SHA-1"] } }
+  "1.2.840.10045.4.3.1": { name: ecdsa-with-SHA224, expr: { all: ["ECDLP:ECDSA", "HASH:SHA-2"] } }
+  "1.2.840.10045.4.3.2": { name: ecdsa-with-SHA256, expr: { all: ["ECDLP:ECDSA", "HASH:SHA-2"] } }
+  "1.2.840.10045.4.3.3": { name: ecdsa-with-SHA384, expr: { all: ["ECDLP:ECDSA", "HASH:SHA-2"] } }
+  "1.2.840.10045.4.3.4": { name: ecdsa-with-SHA512, expr: { all: ["ECDLP:ECDSA", "HASH:SHA-2"] } }
+  "1.2.840.10045.3.1.7": { name: prime256v1, expr: "ECDLP:EC" }
+  "1.3.132.0.10": { name: secp256k1, expr: "ECDLP:EC" }
+  "1.3.132.0.34": { name: secp384r1, expr: "ECDLP:EC" }
+  "1.3.132.0.35": { name: secp521r1, expr: "ECDLP:EC" }
+  "1.3.36.3.3.2.8.1.1.7": { name: brainpoolP256r1, expr: "ECDLP:EC" }
+  "1.3.132.1.12": { name: id-ecDH, expr: "ECDLP:ECDH", source: "RFC 5480" }
+  "1.3.101.110": { name: X25519, expr: "ECDLP:ECDH" }
+  "1.3.101.111": { name: X448, expr: "ECDLP:ECDH" }
+  "1.3.101.112": { name: Ed25519, expr: "ECDLP:EdDSA" }
+  "1.3.101.113": { name: Ed448, expr: "ECDLP:EdDSA" }
+  "1.2.156.10197.1.301": { name: sm2, expr: "ECDLP:SM2" }
+  "1.2.156.10197.1.501": { name: SM2-with-SM3, expr: { all: ["ECDLP:SM2", "HASH:SM3"] } }
+  # ML-DSA (FIPS 204)
+  "2.16.840.1.101.3.4.3.17": { name: ML-DSA-44, expr: "LAT-STRUCT:ML-DSA" }
+  "2.16.840.1.101.3.4.3.18": { name: ML-DSA-65, expr: "LAT-STRUCT:ML-DSA" }
+  "2.16.840.1.101.3.4.3.19": { name: ML-DSA-87, expr: "LAT-STRUCT:ML-DSA" }
+  # SLH-DSA (FIPS 205)
+  "2.16.840.1.101.3.4.3.20": { name: SLH-DSA-SHA2-128s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.21": { name: SLH-DSA-SHA2-128f, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.22": { name: SLH-DSA-SHA2-192s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.23": { name: SLH-DSA-SHA2-192f, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.24": { name: SLH-DSA-SHA2-256s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.25": { name: SLH-DSA-SHA2-256f, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.26": { name: SLH-DSA-SHAKE-128s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.27": { name: SLH-DSA-SHAKE-128f, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.28": { name: SLH-DSA-SHAKE-192s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.29": { name: SLH-DSA-SHAKE-192f, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.30": { name: SLH-DSA-SHAKE-256s, expr: "HASH:SLH-DSA" }
+  "2.16.840.1.101.3.4.3.31": { name: SLH-DSA-SHAKE-256f, expr: "HASH:SLH-DSA" }
+  # ML-KEM (FIPS 203)
+  "2.16.840.1.101.3.4.4.1": { name: ML-KEM-512, expr: "LAT-STRUCT:ML-KEM" }
+  "2.16.840.1.101.3.4.4.2": { name: ML-KEM-768, expr: "LAT-STRUCT:ML-KEM" }
+  "2.16.840.1.101.3.4.4.3": { name: ML-KEM-1024, expr: "LAT-STRUCT:ML-KEM" }
+  # AES
+  "2.16.840.1.101.3.4.1.2": { name: aes128-CBC, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.5": { name: id-aes128-wrap, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.6": { name: aes128-GCM, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.8": { name: id-aes128-wrap-pad, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.22": { name: aes192-CBC, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.26": { name: aes192-GCM, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.42": { name: aes256-CBC, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.45": { name: id-aes256-wrap, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.46": { name: aes256-GCM, expr: "SYM:AES" }
+  "2.16.840.1.101.3.4.1.48": { name: id-aes256-wrap-pad, expr: "SYM:AES" }
+  # Other symmetric
+  "1.2.840.113549.3.7": { name: des-ede3-cbc, expr: "SYM:3DES" }
+  "1.2.840.113549.1.9.16.3.18": { name: id-alg-AEADChaCha20Poly1305, expr: "SYM:ChaCha20", source: "RFC 8103" }
+  # Hashes and MACs
+  "1.3.14.3.2.26": { name: sha1, expr: "HASH:SHA-1" }
+  "2.16.840.1.101.3.4.2.1": { name: sha256, expr: "HASH:SHA-2" }
+  "2.16.840.1.101.3.4.2.2": { name: sha384, expr: "HASH:SHA-2" }
+  "2.16.840.1.101.3.4.2.3": { name: sha512, expr: "HASH:SHA-2" }
+  "2.16.840.1.101.3.4.2.4": { name: sha224, expr: "HASH:SHA-2" }
+  "2.16.840.1.101.3.4.2.7": { name: sha3-224, expr: "HASH:SHA-3" }
+  "2.16.840.1.101.3.4.2.8": { name: sha3-256, expr: "HASH:SHA-3" }
+  "2.16.840.1.101.3.4.2.9": { name: sha3-384, expr: "HASH:SHA-3" }
+  "2.16.840.1.101.3.4.2.10": { name: sha3-512, expr: "HASH:SHA-3" }
+  "1.2.840.113549.2.5": { name: md5, expr: "HASH:MD5" }
+  "1.2.840.113549.2.7": { name: hmacWithSHA1, expr: { all: ["HASH:HMAC", "HASH:SHA-1"] } }
+  "1.2.840.113549.2.9": { name: hmacWithSHA256, expr: { all: ["HASH:HMAC", "HASH:SHA-2"] } }
+  "1.2.840.113549.1.5.12": { name: PBKDF2, expr: "HASH:PBKDF2" }
+  "1.2.840.113549.1.5.13": { name: PBES2, expr: { all: ["HASH:PBES2", "SYM:PBES2"] } }
+
+# TLS named groups (IANA names, OpenSSL spellings). Matched case-insensitively against the
+# whole name, first rule wins.
+tls_groups:
+  - pattern: '(x25519|x448|secp256r1|secp384r1|secp521r1|curvesm2)[-_]?mlkem(512|768|1024)'
+    expr: { any: ["ECDLP:ECDH", "LAT-STRUCT:ML-KEM"] }
+  - pattern: '(x25519|secp256r1|secp384r1)[-_]?kyber(512|768|1024)(draft00)?'
+    expr: { any: ["ECDLP:ECDH", "LAT-STRUCT:Kyber"] }
+  - pattern: 'x[-_]?wing'
+    expr: { any: ["ECDLP:ECDH", "LAT-STRUCT:ML-KEM"] }
+  - pattern: 'ml[-_]?kem[-_]?(512|768|1024)'
+    expr: "LAT-STRUCT:ML-KEM"
+  - pattern: 'ffdhe\d+'
+    expr: "DLP-FF:FFDH"
+  - pattern: 'x25519|x448|secp\d+[rk]1|sect\d+[rk]\d|brainpoolp\d+r1(tls13)?|prime\d+v\d|curvesm2|p-?(192|224|256|384|521)'
+    expr: "ECDLP:ECDH"
+
+# TLS 1.3 signature schemes (IANA names). Same matching rules as tls_groups.
+tls_signature_schemes:
+  - pattern: 'rsa_pkcs1_sha1'
+    expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-1"] }
+  - pattern: 'ecdsa_sha1'
+    expr: { all: ["ECDLP:ECDSA", "HASH:SHA-1"] }
+  - pattern: 'rsa_pkcs1_sha(224|256|384|512)'
+    expr: { all: ["IFP:RSASSA-PKCS1", "HASH:SHA-2"] }
+  - pattern: 'rsa_pss_(rsae|pss)_sha(256|384|512)'
+    expr: { all: ["IFP:RSASSA-PSS", "HASH:SHA-2"] }
+  - pattern: 'ecdsa_(secp\d+r1|brainpoolp\d+r1tls13)_sha(224|256|384|512)'
+    expr: { all: ["ECDLP:ECDSA", "HASH:SHA-2"] }
+  - pattern: 'ed25519|ed448'
+    expr: "ECDLP:EdDSA"
+  - pattern: 'sm2sig_sm3'
+    expr: { all: ["ECDLP:SM2", "HASH:SM3"] }
+  - pattern: 'gostr34102012_\w+'
+    expr: "ECDLP:GOST"
+  - pattern: 'mldsa(44|65|87)'
+    expr: "LAT-STRUCT:ML-DSA"
+  - pattern: 'slhdsa_(sha2|shake)_(128|192|256)[sf]'
+    expr: "HASH:SLH-DSA"
+
+# Free-form names ("SHA256withRSA", "ECDHE-RSA-AES256-GCM-SHA384", "Ed25519"...).
+# Names are upper-cased and "_" / spaces turned into "-". Rules are applied in order; each
+# match is blanked out before the next rule runs, so specific rules must come first.
+# Results are "probable": they are only used when no algorithmFamily or OID is available.
+name_rules:
+  # Post-quantum
+  - { pattern: '(HASH)?ML-?KEM', algorithm: ML-KEM }
+  - { pattern: 'KYBER', algorithm: Kyber }
+  - { pattern: '(HASH)?ML-?DSA', algorithm: ML-DSA }
+  - { pattern: 'DILITHIUM', algorithm: Dilithium }
+  - { pattern: '(HASH)?SLH-?DSA', algorithm: SLH-DSA }
+  - { pattern: 'SPHINCS', algorithm: SPHINCS+ }
+  - { pattern: 'FALCON|FN-?DSA', algorithm: Falcon }
+  - { pattern: 'FRODO', algorithm: FrodoKEM }
+  - { pattern: 'MCELIECE', algorithm: Classic-McEliece }
+  - { pattern: '\bHQC', algorithm: HQC }
+  - { pattern: '\bBIKE\b', algorithm: BIKE }
+  - { pattern: 'XMSS', algorithm: XMSS }
+  - { pattern: '\b(LMS|HSS)\b', algorithm: LMS }
+  # Elliptic curves
+  - { pattern: 'ED25519|ED448|EDDSA', algorithm: EdDSA }
+  - { pattern: 'X25519|X448|CURVE25519|CURVE448', algorithm: ECDH }
+  - { pattern: 'ECDSA', algorithm: ECDSA }
+  - { pattern: 'ECDHE?|ECMQV', algorithm: ECDH }
+  - { pattern: 'ECIES', algorithm: ECIES }
+  - { pattern: '\bSM2', algorithm: SM2 }
+  - { pattern: 'SECP\d+[RK]1|PRIME\d+V\d|BRAINPOOL\w*|\bP-?(192|224|256|384|521)\b|\bEC\b', algorithm: EC }
+  # Integer factorisation
+  - { pattern: 'RSASSA-?PSS|RSA-?PSS|\bPSS\b', algorithm: RSASSA-PSS }
+  - { pattern: 'RSAES-?OAEP|RSA-?OAEP|\bOAEP\b', algorithm: RSAES-OAEP }
+  - { pattern: 'RSA', algorithm: RSA }
+  # Finite-field discrete log
+  - { pattern: 'DSA', algorithm: DSA }
+  - { pattern: 'FFDHE?\d*|DIFFIE-?HELLMAN|\bDHE?\b', algorithm: FFDH }
+  - { pattern: 'ELGAMAL', algorithm: ElGamal }
+  # Hash functions
+  - { pattern: 'SHA-?3(?!\d)|SHAKE', algorithm: SHA-3 }
+  - { pattern: 'SHA-?(224|256|384|512)(?!\d)|SHA-?2(?!\d)', algorithm: SHA-2 }
+  - { pattern: 'SHA-?1(?!\d)', algorithm: SHA-1 }
+  - { pattern: '\bSHA\b', algorithm: SHA-1 } # bare "SHA" in TLS suite names means SHA-1
+  - { pattern: 'MD5', algorithm: MD5 }
+  - { pattern: 'MD4', algorithm: MD4 }
+  - { pattern: 'MD2', algorithm: MD2 }
+  - { pattern: 'RIPEMD', algorithm: RIPEMD }
+  - { pattern: 'WHIRLPOOL', algorithm: Whirlpool }
+  - { pattern: 'BLAKE2', algorithm: BLAKE2 }
+  - { pattern: 'BLAKE3', algorithm: BLAKE3 }
+  - { pattern: '\bSM3', algorithm: SM3 }
+  # Symmetric
+  - { pattern: '3DES|DESEDE|TRIPLE-?DES|TDEA|DES-EDE3?', algorithm: 3DES }
+  - { pattern: '\bDES\b', algorithm: DES }
+  - { pattern: 'AES', algorithm: AES }
+  - { pattern: 'CHACHA20', algorithm: ChaCha20 }
+  - { pattern: 'CHACHA', algorithm: ChaCha }
+  - { pattern: 'SALSA20', algorithm: Salsa20 }
+  - { pattern: 'CAMELLIA', algorithm: CAMELLIA }
+  - { pattern: '\bARIA', algorithm: ARIA }
+  - { pattern: '\bSM4', algorithm: SM4 }
+  - { pattern: 'TWOFISH', algorithm: Twofish }
+  - { pattern: 'BLOWFISH', algorithm: Blowfish }
+  - { pattern: 'SERPENT', algorithm: Serpent }
+  - { pattern: '\bIDEA\b', algorithm: IDEA }
+  - { pattern: 'CAST5|CAST-?128', algorithm: CAST5 }
+  - { pattern: '\bSEED\b', algorithm: SEED }
+  - { pattern: 'RC4|ARCFOUR', algorithm: RC4 }
+  - { pattern: 'RC2', algorithm: RC2 }
+  - { pattern: 'SNOW-?3G', algorithm: SNOW3G }
+  - { pattern: '\bZUC\b', algorithm: ZUC }
+  # MACs, KDFs, password hashing
+  - { pattern: 'HMAC', algorithm: HMAC }
+  - { pattern: 'CMAC', algorithm: CMAC }
+  - { pattern: 'POLY1305', algorithm: Poly1305 }
+  - { pattern: 'PBKDF2', algorithm: PBKDF2 }
+  - { pattern: 'HKDF', algorithm: HKDF }
+  - { pattern: 'SCRYPT', algorithm: scrypt }
+  - { pattern: 'BCRYPT', algorithm: bcrypt }
+  - { pattern: 'ARGON2', algorithm: Argon2 }
+
+# If a name matches one of these patterns (on the normalised name), the algorithms found in
+# it are combined as a hybrid: post-quantum parts on one side, classical parts on the other.
+hybrid_name_patterns:
+  - '(X25519|X448|SECP\d+R1|P-?\d{3}|CURVESM2|ECDHE?)-?(ML-?KEM|KYBER)'
+  - '(ML-?KEM|KYBER)-?\d*-?(X25519|X448|SECP\d+R1|P-?\d{3}|ECDHE?)'
+  - 'ML-?DSA-?\d+-(RSA|ECDSA|ED25519|ED448)'
+  - 'COMPOSITE'
+
+# Algorithms considered post-quantum when splitting a hybrid name.
+post_quantum_algorithms:
+  [ML-KEM, Kyber, ML-DSA, Dilithium, SLH-DSA, SPHINCS+, Falcon, FrodoKEM, HQC, BIKE,
+   Classic-McEliece, LMS, XMSS]

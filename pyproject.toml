@@ -1,0 +1,53 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "crypto-impact"
+version = "0.0.1"
+description = "Cryptographic blast-radius analysis: find where to act when an algorithm or a mathematical family is weakened."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.12"
+authors = [{ name = "crypto-impact contributors" }]
+keywords = ["cryptography", "cbom", "cyclonedx", "post-quantum", "pqc", "crypto-agility"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Information Technology",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Topic :: Security :: Cryptography",
+]
+dependencies = [
+  "cryptography>=44",
+  "jsonschema>=4.23",
+  "pydantic>=2.10",
+  "pyyaml>=6.0",
+  "referencing>=0.35",
+  "typer>=0.15",
+]
+
+[project.scripts]
+crypto-impact = "crypto_impact.cli:app"
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/crypto_impact"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

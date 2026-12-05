@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "Collector": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "default": "crypto-impact",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "version"
+      ],
+      "title": "Collector",
+      "type": "object"
+    },
+    "Redactions": {
+      "additionalProperties": false,
+      "properties": {
+        "hostnames_hashed": {
+          "default": false,
+          "title": "Hostnames Hashed",
+          "type": "boolean"
+        },
+        "snippets_removed": {
+          "default": false,
+          "title": "Snippets Removed",
+          "type": "boolean"
+        }
+      },
+      "title": "Redactions",
+      "type": "object"
+    },
+    "ScannerRun": {
+      "additionalProperties": false,
+      "properties": {
+        "message": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Message"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "ok",
+            "error",
+            "skipped"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Version"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "ScannerRun",
+      "type": "object"
+    },
+    "Scope": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "description": "Stable identifier chosen by the user, e.g. 'payments'.",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Name"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "Scope",
+      "type": "object"
+    },
+    "Source": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": [
+            "git",
+            "path",
+            "endpoint",
+            "gcp"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "not_inspected": {
+          "description": "What could not be inspected (unsupported language, scan error...).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Not Inspected",
+          "type": "array"
+        },
+        "owners": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Owners",
+          "type": "array"
+        },
+        "ref": {
+          "description": "Repository URL, path, host:port or GCP project id.",
+          "minLength": 1,
+          "title": "Ref",
+          "type": "string"
+        },
+        "revision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Commit SHA for git sources.",
+          "title": "Revision"
+        },
+        "scanners": {
+          "items": {
+            "$ref": "#/$defs/ScannerRun"
+          },
+          "minItems": 1,
+          "title": "Scanners",
+          "type": "array"
+        }
+      },
+      "required": [
+        "kind",
+        "ref",
+        "scanners"
+      ],
+      "title": "Source",
+      "type": "object"
+    }
+  },
+  "$id": "urn:crypto-impact:schema:scan-envelope:v0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "cbom": {
+      "additionalProperties": true,
+      "description": "CycloneDX 1.6 or 1.7 document.",
+      "title": "Cbom",
+      "type": "object"
+    },
+    "collector": {
+      "$ref": "#/$defs/Collector"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "redactions": {
+      "$ref": "#/$defs/Redactions"
+    },
+    "scan_id": {
+      "format": "uuid",
+      "title": "Scan Id",
+      "type": "string"
+    },
+    "schema_version": {
+      "const": 0,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "$ref": "#/$defs/Scope"
+    },
+    "sources": {
+      "items": {
+        "$ref": "#/$defs/Source"
+      },
+      "minItems": 1,
+      "title": "Sources",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schema_version",
+    "scan_id",
+    "created_at",
+    "collector",
+    "scope",
+    "sources",
+    "cbom"
+  ],
+  "title": "crypto-impact scan envelope (schema version 0)",
+  "type": "object"
+}

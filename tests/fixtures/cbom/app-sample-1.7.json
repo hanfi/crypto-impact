@@ -1,0 +1,162 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "serialNumber": "urn:uuid:3e671687-395b-41f5-a30f-a58921a69b79",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T10:00:00Z",
+    "component": {
+      "type": "application",
+      "bom-ref": "app",
+      "name": "payments-api",
+      "version": "1.4.0"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "pkg:pypi/cryptography@46.0.0",
+      "name": "cryptography",
+      "version": "46.0.0",
+      "purl": "pkg:pypi/cryptography@46.0.0"
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-ecdsa-p256",
+      "name": "ECDSA-secp256r1-SHA-256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "signature",
+          "algorithmFamily": "ECDSA",
+          "ellipticCurve": "secg/secp256r1",
+          "cryptoFunctions": ["sign", "verify"]
+        }
+      },
+      "evidence": {
+        "occurrences": [
+          { "location": "src/payments/signing.py", "line": 42, "symbol": "ec.ECDSA" },
+          { "location": "src/payments/webhooks.py", "line": 17 }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-sha256-rsa",
+      "name": "SHA256withRSA",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": { "primitive": "signature" }
+      },
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "src/legacy/jwt.py",
+            "line": 88,
+            "additionalContext": "jwt.encode(payload, key, algorithm='RS256')"
+          }
+        ]
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-pbkdf2",
+      "name": "PBKDF2WithHmacSHA256",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": { "primitive": "kdf" }
+      },
+      "evidence": { "occurrences": [{ "location": "src/auth/passwords.py", "line": 12 }] }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-mlkem768",
+      "name": "ML-KEM-768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "kem",
+          "algorithmFamily": "ML-KEM",
+          "parameterSetIdentifier": "768",
+          "nistQuantumSecurityLevel": 3
+        },
+        "oid": "2.16.840.1.101.3.4.4.2"
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-x25519",
+      "name": "X25519",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": {
+          "primitive": "key-agree",
+          "algorithmFamily": "ECDH",
+          "ellipticCurve": "other/Curve25519"
+        },
+        "oid": "1.3.101.110"
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-hybrid-kex",
+      "name": "X25519MLKEM768",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": { "primitive": "combiner" }
+      }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "proto-tls13",
+      "name": "TLSv1.3",
+      "cryptoProperties": {
+        "assetType": "protocol",
+        "protocolProperties": {
+          "type": "tls",
+          "version": "1.3",
+          "cipherSuites": [
+            {
+              "name": "TLS_AES_256_GCM_SHA384",
+              "identifiers": ["0x13", "0x02"],
+              "tlsGroups": ["X25519MLKEM768", "x25519"],
+              "tlsSignatureSchemes": ["ecdsa_secp256r1_sha256", "mldsa65"]
+            }
+          ]
+        }
+      },
+      "evidence": { "occurrences": [{ "location": "deploy/nginx/tls.conf", "line": 5 }] }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "key-signing",
+      "name": "RSA-2048",
+      "cryptoProperties": {
+        "assetType": "related-crypto-material",
+        "relatedCryptoMaterialProperties": {
+          "type": "private-key",
+          "size": 2048,
+          "algorithmRef": "alg-sha256-rsa"
+        }
+      },
+      "evidence": { "occurrences": [{ "location": "config/keys/README.md", "line": 3 }] }
+    },
+    {
+      "type": "cryptographic-asset",
+      "bom-ref": "alg-custom",
+      "name": "MyCustomCipher",
+      "cryptoProperties": {
+        "assetType": "algorithm",
+        "algorithmProperties": { "primitive": "other" }
+      }
+    }
+  ],
+  "dependencies": [
+    { "ref": "app", "dependsOn": ["pkg:pypi/cryptography@46.0.0"] },
+    {
+      "ref": "pkg:pypi/cryptography@46.0.0",
+      "provides": ["alg-ecdsa-p256", "alg-sha256-rsa", "alg-pbkdf2", "alg-mlkem768", "alg-x25519"]
+    },
+    { "ref": "alg-hybrid-kex", "dependsOn": ["alg-x25519", "alg-mlkem768"] }
+  ]
+}

@@ -1,0 +1,17 @@
+crypto-impact
+Copyright 2026 crypto-impact contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party material:
+
+* CycloneDX specification JSON schemas and cryptography registry
+  (src/crypto_impact/data/cyclonedx/: bom-1.6.schema.json, bom-1.7.schema.json,
+  spdx.schema.json, jsf-0.82.schema.json, cryptography-defs.schema.json,
+  cryptography-defs.json)
+  Source: https://github.com/CycloneDX/specification
+  License: Apache License, Version 2.0 — Copyright OWASP Foundation.
+
+* CycloneDX CBOM examples (tests/fixtures/cbom/cyclonedx-examples/)
+  Source: https://github.com/CycloneDX/bom-examples
+  License: CC0 1.0 Universal.

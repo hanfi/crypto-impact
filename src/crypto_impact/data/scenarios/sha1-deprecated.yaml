@@ -1,0 +1,21 @@
+schema_version: 0
+id: SCN-SHA1-DEPRECATED
+kind: algorithmic
+status: published
+title: SHA-1 deprecated (practical collisions, NIST retirement by 2030)
+summary: >-
+  SHA-1 collisions are practical and NIST asks for SHA-1 to be phased out by December 31,
+  2030. Signatures over SHA-1 must be replaced. Uses in HMAC or key derivation are reported
+  too, for review: they are not broken by collisions but are covered by the retirement.
+published: 2022-12-15
+references:
+  - url: https://www.nist.gov/news-events/news/2022/12/nist-retires-sha-1-cryptographic-algorithm
+    title: NIST Retires SHA-1 Cryptographic Algorithm
+impact:
+  confidentiality: none
+  authenticity: immediate
+affects:
+  - algorithm_family: SHA-1
+remediation:
+  summary: Use SHA-256 or stronger (SHA-2 or SHA-3 family).
+  recommended: [SHA-2, SHA-3]

@@ -1,0 +1,18 @@
+# Illustrative implementation advisory (fictitious identifiers).
+schema_version: 0
+id: EXAMPLE-IMPL-0001
+kind: implementation
+status: published
+title: Example - timing side channel in a fictitious RSA implementation
+published: 2026-12-01
+impact:
+  confidentiality: future
+  authenticity: none
+packages:
+  - purl: pkg:pypi/example-crypto
+    ranges:
+      - introduced: "0"
+        fixed: "2.4.1"
+    ids: [EXAMPLE-2026-0001]
+remediation:
+  summary: Upgrade example-crypto to 2.4.1 or later.

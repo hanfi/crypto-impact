@@ -1,0 +1,641 @@
+{
+  "$defs": {
+    "AffectedPackage": {
+      "additionalProperties": false,
+      "properties": {
+        "ids": {
+          "description": "CVE, GHSA, OSV ids.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Ids",
+          "type": "array"
+        },
+        "purl": {
+          "pattern": "^pkg:[a-z0-9.+-]+/.+",
+          "title": "Purl",
+          "type": "string"
+        },
+        "ranges": {
+          "items": {
+            "$ref": "#/$defs/VersionRange"
+          },
+          "minItems": 1,
+          "title": "Ranges",
+          "type": "array"
+        }
+      },
+      "required": [
+        "purl",
+        "ranges"
+      ],
+      "title": "AffectedPackage",
+      "type": "object"
+    },
+    "ImpactModel": {
+      "additionalProperties": false,
+      "properties": {
+        "authenticity": {
+          "description": "immediate: forgery is possible now.",
+          "enum": [
+            "immediate",
+            "future",
+            "none",
+            "unknown"
+          ],
+          "title": "Authenticity",
+          "type": "string"
+        },
+        "confidentiality": {
+          "description": "retroactive: data already captured can be decrypted.",
+          "enum": [
+            "retroactive",
+            "future",
+            "none",
+            "unknown"
+          ],
+          "title": "Confidentiality",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidentiality",
+        "authenticity"
+      ],
+      "title": "ImpactModel",
+      "type": "object"
+    },
+    "IntRange": {
+      "additionalProperties": false,
+      "description": "Numeric bound, e.g. ``{lt: 3072}``. All given bounds must hold.",
+      "properties": {
+        "eq": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eq"
+        },
+        "gt": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gt"
+        },
+        "gte": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gte"
+        },
+        "lt": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lt"
+        },
+        "lte": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lte"
+        }
+      },
+      "title": "IntRange",
+      "type": "object"
+    },
+    "Matcher": {
+      "additionalProperties": false,
+      "description": "Describes affected assets. Fields are combined with AND; at least one is required.",
+      "properties": {
+        "algorithm_family": {
+          "anyOf": [
+            {
+              "enum": [
+                "3DES",
+                "3GPP-XOR",
+                "A5/1",
+                "A5/2",
+                "AES",
+                "ANSI-KDF",
+                "ARIA",
+                "Argon2",
+                "Ascon",
+                "BIKE",
+                "BLAKE2",
+                "BLAKE3",
+                "BLS",
+                "Blowfish",
+                "CAMELLIA",
+                "CAST5",
+                "CAST6",
+                "CMAC",
+                "CMEA",
+                "CTR_DRBG",
+                "ChaCha",
+                "ChaCha20",
+                "Classic-McEliece",
+                "Composite-ML-DSA",
+                "DES",
+                "DSA",
+                "Dilithium",
+                "EC",
+                "ECDH",
+                "ECDSA",
+                "ECIES",
+                "EdDSA",
+                "ElGamal",
+                "FFDH",
+                "Falcon",
+                "Fortuna",
+                "FrodoKEM",
+                "GOST",
+                "HC",
+                "HKDF",
+                "HMAC",
+                "HMAC_DRBG",
+                "HPKE",
+                "HQC",
+                "Hash_DRBG",
+                "IDEA",
+                "IKE-PRF",
+                "J-PAKE",
+                "Kyber",
+                "LMS",
+                "MD2",
+                "MD4",
+                "MD5",
+                "MILENAGE",
+                "ML-DSA",
+                "ML-KEM",
+                "MQV",
+                "OPAQUE",
+                "PBES1",
+                "PBES2",
+                "PBKDF1",
+                "PBKDF2",
+                "PBMAC1",
+                "Poly1305",
+                "RABBIT",
+                "RC2",
+                "RC4",
+                "RC5",
+                "RC6",
+                "RIPEMD",
+                "RSA",
+                "RSA-X931",
+                "RSAES-OAEP",
+                "RSAES-PKCS1",
+                "RSASSA-PKCS1",
+                "RSASSA-PSS",
+                "SEED",
+                "SHA-1",
+                "SHA-2",
+                "SHA-3",
+                "SLH-DSA",
+                "SM2",
+                "SM3",
+                "SM4",
+                "SM9",
+                "SNOW3G",
+                "SP800-108",
+                "SP800-56C",
+                "SPAKE2",
+                "SPAKE2PLUS",
+                "SPHINCS+",
+                "SRP",
+                "SSH-KDF",
+                "Salsa20",
+                "Serpent",
+                "SipHash",
+                "Skipjack",
+                "TLS-PRF",
+                "TUAK",
+                "Twofish",
+                "UMAC",
+                "Whirlpool",
+                "X3DH",
+                "XMSS",
+                "Yarrow",
+                "ZUC",
+                "bcrypt",
+                "scrypt",
+                "yescrypt"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CycloneDX algorithmFamily value or generic name (RSA, EC...).",
+          "title": "Algorithm Family"
+        },
+        "curve": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Elliptic curves, e.g. secp256r1.",
+          "title": "Curve"
+        },
+        "family": {
+          "anyOf": [
+            {
+              "enum": [
+                "CODE",
+                "DLP-FF",
+                "ECDLP",
+                "HASH",
+                "IFP",
+                "LAT-STRUCT",
+                "LAT-UNSTRUCT",
+                "SYM"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Assumption family code.",
+          "title": "Family"
+        },
+        "key_size": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntRange"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "oid": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Oid"
+        },
+        "parameter_set": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Parameter sets, e.g. ML-KEM-512 (matched on name / identifier).",
+          "title": "Parameter Set"
+        },
+        "primitive": {
+          "anyOf": [
+            {
+              "items": {
+                "enum": [
+                  "drbg",
+                  "mac",
+                  "block-cipher",
+                  "stream-cipher",
+                  "signature",
+                  "hash",
+                  "pke",
+                  "xof",
+                  "kdf",
+                  "key-agree",
+                  "kem",
+                  "ae",
+                  "combiner",
+                  "key-wrap",
+                  "other",
+                  "unknown"
+                ],
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Primitive"
+        },
+        "tls_group": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tls Group"
+        },
+        "tls_signature_scheme": {
+          "anyOf": [
+            {
+              "items": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tls Signature Scheme"
+        }
+      },
+      "title": "Matcher",
+      "type": "object"
+    },
+    "Reference": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "url": {
+          "format": "uri",
+          "minLength": 1,
+          "title": "Url",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url"
+      ],
+      "title": "Reference",
+      "type": "object"
+    },
+    "Remediation": {
+      "additionalProperties": false,
+      "properties": {
+        "recommended": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Recommended",
+          "type": "array"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "summary"
+      ],
+      "title": "Remediation",
+      "type": "object"
+    },
+    "VersionRange": {
+      "additionalProperties": false,
+      "description": "OSV-style range: affected from ``introduced`` up to (excluding) ``fixed``.",
+      "properties": {
+        "fixed": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fixed"
+        },
+        "introduced": {
+          "minLength": 1,
+          "title": "Introduced",
+          "type": "string"
+        },
+        "last_affected": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Last Affected"
+        }
+      },
+      "required": [
+        "introduced"
+      ],
+      "title": "VersionRange",
+      "type": "object"
+    }
+  },
+  "$id": "urn:crypto-impact:schema:advisory:v0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "affects": {
+      "items": {
+        "$ref": "#/$defs/Matcher"
+      },
+      "title": "Affects",
+      "type": "array"
+    },
+    "exclusions": {
+      "items": {
+        "$ref": "#/$defs/Matcher"
+      },
+      "title": "Exclusions",
+      "type": "array"
+    },
+    "hybrid_policy": {
+      "default": "all-components",
+      "enum": [
+        "all-components",
+        "any-component"
+      ],
+      "title": "Hybrid Policy",
+      "type": "string"
+    },
+    "id": {
+      "pattern": "^[A-Z0-9][A-Z0-9._-]{2,63}$",
+      "title": "Id",
+      "type": "string"
+    },
+    "impact": {
+      "$ref": "#/$defs/ImpactModel"
+    },
+    "kind": {
+      "enum": [
+        "algorithmic",
+        "implementation"
+      ],
+      "title": "Kind",
+      "type": "string"
+    },
+    "packages": {
+      "items": {
+        "$ref": "#/$defs/AffectedPackage"
+      },
+      "title": "Packages",
+      "type": "array"
+    },
+    "published": {
+      "format": "date",
+      "title": "Published",
+      "type": "string"
+    },
+    "references": {
+      "items": {
+        "$ref": "#/$defs/Reference"
+      },
+      "title": "References",
+      "type": "array"
+    },
+    "remediation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Remediation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "const": 0,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "status": {
+      "enum": [
+        "published",
+        "scenario",
+        "withdrawn"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Summary"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "updated": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Updated"
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "kind",
+    "status",
+    "title",
+    "published",
+    "impact"
+  ],
+  "title": "crypto-impact advisory (schema version 0)",
+  "type": "object"
+}

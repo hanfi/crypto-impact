@@ -1,0 +1,17 @@
+schema_version: 0
+id: EXAMPLE-RSA-BELOW-3072
+kind: algorithmic
+status: scenario
+title: Example - RSA keys shorter than 3072 bits considered too weak
+published: 2026-12-05
+impact:
+  confidentiality: retroactive
+  authenticity: immediate
+affects:
+  - algorithm_family: RSA
+    key_size: { lt: 3072 }
+exclusions:
+  - primitive: [hash]
+remediation:
+  summary: Move to RSA-3072 or larger as a stop-gap, ML-DSA / ML-KEM as the target.
+  recommended: [ML-DSA, ML-KEM]

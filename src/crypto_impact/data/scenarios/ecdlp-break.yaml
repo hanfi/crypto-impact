@@ -1,0 +1,20 @@
+schema_version: 0
+id: SCN-ECDLP-BREAK
+kind: algorithmic
+status: scenario
+title: Elliptic-curve discrete logarithm broken
+summary: >-
+  Exercise scenario. Elliptic-curve cryptography (ECDSA, ECDH, EdDSA, X25519, pairing-based
+  schemes) is broken while RSA and finite-field groups still hold. Useful to measure how much
+  of an inventory depends on a single family.
+published: 2026-12-05
+impact:
+  confidentiality: retroactive
+  authenticity: immediate
+affects:
+  - family: ECDLP
+remediation:
+  summary: >-
+    Replace elliptic-curve key agreement with ML-KEM (or a hybrid whose other part is not
+    elliptic-curve based) and elliptic-curve signatures with ML-DSA or SLH-DSA.
+  recommended: [ML-KEM, ML-DSA, SLH-DSA]
