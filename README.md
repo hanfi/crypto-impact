@@ -9,6 +9,8 @@ act** — starting with your code and its Python dependencies.
 > collection, and advisory matching by package version, are not available yet. See
 > [PLAN.md](PLAN.md) (French) for the roadmap and known gaps.
 
+**[Wiki du projet (FR)](docs/wiki.md)** — scanner un projet Python, trier les résultats et contribuer.
+
 ## Why
 
 Recent announcements of AI-assisted cryptanalysis (weaknesses found in some deployed
