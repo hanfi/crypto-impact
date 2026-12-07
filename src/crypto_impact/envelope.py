@@ -49,6 +49,18 @@ class ScannerRun(_Strict):
     message: str | None = None
 
 
+class CodeOwnersRule(_Strict):
+    pattern: NonEmptyStr
+    owners: list[NonEmptyStr] = Field(
+        default_factory=list, description="Empty list: the pattern clears ownership."
+    )
+
+
+class CodeOwners(_Strict):
+    file: NonEmptyStr = Field(description="Path of the CODEOWNERS file in the repository.")
+    rules: list[CodeOwnersRule] = Field(description="In file order; the last match wins.")
+
+
 class Source(_Strict):
     kind: Literal["git", "path", "endpoint", "gcp"]
     ref: NonEmptyStr = Field(description="Repository URL, path, host:port or GCP project id.")
@@ -58,7 +70,12 @@ class Source(_Strict):
         default_factory=list,
         description="What could not be inspected (unsupported language, scan error...).",
     )
-    owners: list[NonEmptyStr] = Field(default_factory=list)
+    owners: list[NonEmptyStr] = Field(
+        default_factory=list, description="Every owner named for this source."
+    )
+    codeowners: CodeOwners | None = Field(
+        None, description="CODEOWNERS rules, to find the owner of each finding's file."
+    )
 
 
 class Redactions(_Strict):

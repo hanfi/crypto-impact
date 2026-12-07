@@ -1,0 +1,513 @@
+# Crypto API catalog for the built-in source detector (crypto_impact.detector).
+#
+# Each rule matches a call (or constructor) by its fully-qualified name, after import
+# resolution:
+#   Python  module path + attribute    cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key
+#   Go      import path + "." + name   crypto/ecdsa.GenerateKey
+#   Java    class + "." + method       java.security.Signature.getInstance   (constructors: "new " + class)
+# A trailing ".*" matches every member.
+#
+# Rule fields:
+#   algorithm   taxonomy algorithm name (taxonomy.yaml) - the asset is classified with it
+#   name        display name (default: algorithm)
+#   primitive   CycloneDX primitive, only when the call fixes it
+#   key_size    argument holding the key size:   {index: N, keyword: name}
+#   curve       argument holding the curve (a curve constructor or a string literal)
+#   from_arg    argument holding the algorithm name (JCA style); classified by name heuristics
+#   label       name shown when from_arg cannot be resolved
+#   curve_name  the call *is* a curve (elliptic.P256()): reported only when not an argument
+#               of another detected call
+#   name_map    with from_arg: table below turning the literal ("ES256") into an algorithm
+#
+# Top-level tables:
+#   aliases     module prefixes that stand for another one (Cryptodome = Crypto)
+#   providers   libraries that implement the algorithms: with --deps their own code is not
+#               read (their callers are what matters), they are listed with their version
+#   name_maps   literal -> algorithm (and curve, primitive), for names the taxonomy does not
+#               know (JOSE "RS256", passlib "pbkdf2_sha256")
+#
+# An argument that is not a literal or a same-file constant is "not resolved": the asset is
+# still reported, at its line, with what is known (e.g. RSA, size unknown).
+
+version: "2026-12-06"
+
+aliases:
+  python:
+    Cryptodome: Crypto
+    cryptography.hazmat.decrepit.ciphers.algorithms: cryptography.hazmat.primitives.ciphers.algorithms
+    ecdsa.keys: ecdsa
+    ecdsa.curves: ecdsa
+    josepy.jwa: josepy
+    josepy.jwk: josepy
+    paramiko.rsakey: paramiko
+    paramiko.ecdsakey: paramiko
+    paramiko.ed25519key: paramiko
+    paramiko.dsskey: paramiko
+
+providers:
+  python: [cryptography, Crypto, Cryptodome, nacl, rsa, ecdsa, bcrypt, OpenSSL, passlib]
+
+name_maps:
+  jose:
+    HS256: {algorithm: HMAC, primitive: mac}
+    HS384: {algorithm: HMAC, primitive: mac}
+    HS512: {algorithm: HMAC, primitive: mac}
+    RS256: {algorithm: RSASSA-PKCS1, primitive: signature}
+    RS384: {algorithm: RSASSA-PKCS1, primitive: signature}
+    RS512: {algorithm: RSASSA-PKCS1, primitive: signature}
+    PS256: {algorithm: RSASSA-PSS, primitive: signature}
+    PS384: {algorithm: RSASSA-PSS, primitive: signature}
+    PS512: {algorithm: RSASSA-PSS, primitive: signature}
+    ES256: {algorithm: ECDSA, curve: P-256, primitive: signature}
+    ES384: {algorithm: ECDSA, curve: P-384, primitive: signature}
+    ES512: {algorithm: ECDSA, curve: P-521, primitive: signature}
+    ES256K: {algorithm: ECDSA, curve: secp256k1, primitive: signature}
+    EdDSA: {algorithm: EdDSA, primitive: signature}
+    Ed25519: {algorithm: EdDSA, primitive: signature}
+    Ed448: {algorithm: EdDSA, primitive: signature}
+    RSA-OAEP: {algorithm: RSAES-OAEP, primitive: pke}
+    RSA-OAEP-256: {algorithm: RSAES-OAEP, primitive: pke}
+    RSA1_5: {algorithm: RSAES-PKCS1, primitive: pke}
+    ECDH-ES: {algorithm: ECDH, primitive: key-agree}
+    ECDH-ES+A128KW: {algorithm: ECDH, primitive: key-agree}
+    ECDH-ES+A256KW: {algorithm: ECDH, primitive: key-agree}
+    A128KW: {algorithm: AES, primitive: key-wrap}
+    A256KW: {algorithm: AES, primitive: key-wrap}
+    A128GCM: {algorithm: AES, primitive: ae}
+    A256GCM: {algorithm: AES, primitive: ae}
+    A128CBC-HS256: {algorithm: AES, primitive: ae}
+    A256CBC-HS512: {algorithm: AES, primitive: ae}
+  passlib:
+    bcrypt: bcrypt
+    bcrypt_sha256: bcrypt
+    argon2: Argon2
+    scrypt: scrypt
+    pbkdf2_sha1: PBKDF2
+    pbkdf2_sha256: PBKDF2
+    pbkdf2_sha512: PBKDF2
+    django_pbkdf2_sha256: PBKDF2
+    sha256_crypt: SHA-2
+    sha512_crypt: SHA-2
+    md5_crypt: MD5
+    des_crypt: DES
+
+python:
+  # ---- pyca/cryptography: asymmetric
+  - {call: cryptography.hazmat.primitives.asymmetric.rsa.generate_private_key, algorithm: RSA,
+     key_size: {index: 1, keyword: key_size}}
+  - {call: cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateNumbers, algorithm: RSA}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.generate_private_key, algorithm: EC,
+     curve: {index: 0, keyword: curve}}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.derive_private_key, algorithm: EC,
+     curve: {index: 1, keyword: curve}}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.ECDSA, algorithm: ECDSA, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.ECDH, algorithm: ECDH, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.dsa.generate_private_key, algorithm: DSA,
+     primitive: signature, key_size: {index: 0, keyword: key_size}}
+  - {call: cryptography.hazmat.primitives.asymmetric.dh.generate_parameters, algorithm: FFDH,
+     primitive: key-agree, key_size: {index: 1, keyword: key_size}}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate,
+     algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.from_private_bytes,
+     algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey.from_public_bytes,
+     algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey.generate,
+     algorithm: EdDSA, name: Ed448, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey.generate,
+     algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey.from_public_bytes,
+     algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey.generate,
+     algorithm: ECDH, name: X448, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.padding.PSS, algorithm: RSASSA-PSS, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.padding.OAEP, algorithm: RSAES-OAEP, primitive: pke}
+  - {call: cryptography.hazmat.primitives.asymmetric.padding.PKCS1v15, algorithm: RSA, name: RSA-PKCS1v15}
+  # curves (reported alone only when not passed to a detected call)
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP256R1, curve_name: secp256r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP384R1, curve_name: secp384r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP521R1, curve_name: secp521r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP256K1, curve_name: secp256k1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP224R1, curve_name: secp224r1}
+  # ---- pyca/cryptography: symmetric, hashes, MAC, KDF
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.AES, algorithm: AES, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.AES128, algorithm: AES, name: AES-128, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.AES256, algorithm: AES, name: AES-256, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.TripleDES, algorithm: 3DES, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.ChaCha20, algorithm: ChaCha20, primitive: stream-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.Camellia, algorithm: CAMELLIA, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.AESGCM, algorithm: AES, name: AES-GCM, primitive: ae}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.AESCCM, algorithm: AES, name: AES-CCM, primitive: ae}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.AESOCB3, algorithm: AES, name: AES-OCB3, primitive: ae}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.AESSIV, algorithm: AES, name: AES-SIV, primitive: ae}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.ChaCha20Poly1305, algorithm: ChaCha20,
+     name: ChaCha20-Poly1305, primitive: ae}
+  - {call: cryptography.fernet.Fernet, algorithm: AES, name: Fernet (AES-128-CBC + HMAC-SHA256), primitive: ae}
+  - {call: cryptography.fernet.Fernet.generate_key, algorithm: AES, name: Fernet (AES-128-CBC + HMAC-SHA256)}
+  - {call: cryptography.hazmat.primitives.hashes.SHA1, algorithm: SHA-1, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA224, algorithm: SHA-2, name: SHA-224, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA256, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA384, algorithm: SHA-2, name: SHA-384, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA512, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA3_256, algorithm: SHA-3, name: SHA3-256, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA3_384, algorithm: SHA-3, name: SHA3-384, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA3_512, algorithm: SHA-3, name: SHA3-512, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.MD5, algorithm: MD5, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.BLAKE2b, algorithm: BLAKE2, name: BLAKE2b, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hmac.HMAC, algorithm: HMAC, primitive: mac}
+  - {call: cryptography.hazmat.primitives.cmac.CMAC, algorithm: CMAC, primitive: mac}
+  - {call: cryptography.hazmat.primitives.kdf.pbkdf2.PBKDF2HMAC, algorithm: PBKDF2, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.scrypt.Scrypt, algorithm: scrypt, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.hkdf.HKDF, algorithm: HKDF, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.argon2.Argon2id, algorithm: Argon2, name: Argon2id, primitive: kdf}
+  # ---- standard library
+  - {call: hashlib.md5, algorithm: MD5, primitive: hash}
+  - {call: hashlib.sha1, algorithm: SHA-1, primitive: hash}
+  - {call: hashlib.sha224, algorithm: SHA-2, name: SHA-224, primitive: hash}
+  - {call: hashlib.sha256, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: hashlib.sha384, algorithm: SHA-2, name: SHA-384, primitive: hash}
+  - {call: hashlib.sha512, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: hashlib.sha3_256, algorithm: SHA-3, name: SHA3-256, primitive: hash}
+  - {call: hashlib.sha3_512, algorithm: SHA-3, name: SHA3-512, primitive: hash}
+  - {call: hashlib.blake2b, algorithm: BLAKE2, name: BLAKE2b, primitive: hash}
+  - {call: hashlib.blake2s, algorithm: BLAKE2, name: BLAKE2s, primitive: hash}
+  - {call: hashlib.new, from_arg: {index: 0, keyword: name}, label: hashlib.new, primitive: hash}
+  - {call: hashlib.pbkdf2_hmac, algorithm: PBKDF2, primitive: kdf}
+  # getattr(hashlib, name): algorithm chosen at run time (config, parameter)
+  - {call: hashlib.<getattr>, from_arg: {index: 0}, label: hashlib getattr,
+     primitive: hash}
+  - {call: hashlib.scrypt, algorithm: scrypt, primitive: kdf}
+  - {call: hmac.new, algorithm: HMAC, primitive: mac}
+  - {call: hmac.digest, algorithm: HMAC, primitive: mac}
+  # ---- PyCryptodome (Crypto.*)
+  - {call: Crypto.PublicKey.RSA.generate, algorithm: RSA, key_size: {index: 0, keyword: bits}}
+  - {call: Crypto.PublicKey.ECC.generate, algorithm: EC, curve: {keyword: curve}}
+  - {call: Crypto.PublicKey.DSA.generate, algorithm: DSA, primitive: signature, key_size: {index: 0, keyword: bits}}
+  - {call: Crypto.Signature.pss.new, algorithm: RSASSA-PSS, primitive: signature}
+  - {call: Crypto.Signature.pkcs1_15.new, algorithm: RSASSA-PKCS1, primitive: signature}
+  - {call: Crypto.Signature.DSS.new, algorithm: ECDSA, primitive: signature}
+  - {call: Crypto.Cipher.PKCS1_OAEP.new, algorithm: RSAES-OAEP, primitive: pke}
+  - {call: Crypto.Cipher.AES.new, algorithm: AES, primitive: block-cipher}
+  - {call: Crypto.Cipher.DES3.new, algorithm: 3DES, primitive: block-cipher}
+  - {call: Crypto.Cipher.DES.new, algorithm: DES, primitive: block-cipher}
+  - {call: Crypto.Cipher.ChaCha20_Poly1305.new, algorithm: ChaCha20, name: ChaCha20-Poly1305, primitive: ae}
+  - {call: Crypto.Hash.SHA1.new, algorithm: SHA-1, primitive: hash}
+  - {call: Crypto.Hash.SHA256.new, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: Crypto.Hash.MD5.new, algorithm: MD5, primitive: hash}
+  - {call: Crypto.Hash.HMAC.new, algorithm: HMAC, primitive: mac}
+
+  # ---- pyca/cryptography: key types (code that handles keys of a given algorithm)
+  - {call: cryptography.hazmat.primitives.asymmetric.rsa.RSAPrivateKey, algorithm: RSA, name: RSA key}
+  - {call: cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicKey, algorithm: RSA, name: RSA key}
+  - {call: cryptography.hazmat.primitives.asymmetric.rsa.RSAPublicNumbers, algorithm: RSA, name: RSA key}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePrivateKey, algorithm: EC, name: EC key}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey, algorithm: EC, name: EC key}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.EllipticCurvePublicKey.from_encoded_point,
+     algorithm: EC, curve: {index: 0}}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey, algorithm: EdDSA,
+     name: Ed25519 key, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PublicKey, algorithm: EdDSA,
+     name: Ed25519 key, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed448.Ed448PrivateKey, algorithm: EdDSA,
+     name: Ed448 key, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.ed448.Ed448PublicKey, algorithm: EdDSA,
+     name: Ed448 key, primitive: signature}
+  - {call: cryptography.hazmat.primitives.asymmetric.x25519.X25519PrivateKey, algorithm: ECDH,
+     name: X25519 key, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.x25519.X25519PublicKey, algorithm: ECDH,
+     name: X25519 key, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.x448.X448PrivateKey, algorithm: ECDH,
+     name: X448 key, primitive: key-agree}
+  - {call: cryptography.hazmat.primitives.asymmetric.dsa.DSAPrivateKey, algorithm: DSA, name: DSA key}
+  - {call: cryptography.hazmat.primitives.asymmetric.dsa.DSAPublicKey, algorithm: DSA, name: DSA key}
+  - {call: cryptography.hazmat.primitives.asymmetric.dh.DHPrivateKey, algorithm: FFDH, name: DH key}
+  - {call: cryptography.hazmat.primitives.asymmetric.dh.DHPublicKey, algorithm: FFDH, name: DH key}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.SECP192R1, curve_name: secp192r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP256R1, curve_name: brainpoolP256r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP384R1, curve_name: brainpoolP384r1}
+  - {call: cryptography.hazmat.primitives.asymmetric.ec.BrainpoolP512R1, curve_name: brainpoolP512r1}
+  # keys loaded from files: the algorithm is in the file, not in the code
+  - {call: cryptography.hazmat.primitives.serialization.load_pem_private_key, label: private key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.load_der_private_key, label: private key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.load_ssh_private_key, label: SSH private key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.load_pem_public_key, label: public key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.load_der_public_key, label: public key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.load_ssh_public_key, label: SSH public key loaded}
+  - {call: cryptography.hazmat.primitives.serialization.pkcs12.load_key_and_certificates,
+     label: PKCS#12 key loaded}
+  # more pyca primitives
+  - {call: cryptography.hazmat.primitives.hashes.SHA512_224, algorithm: SHA-2, name: SHA-512/224, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA512_256, algorithm: SHA-2, name: SHA-512/256, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHA3_224, algorithm: SHA-3, name: SHA3-224, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SHAKE128, algorithm: SHA-3, name: SHAKE128, primitive: xof}
+  - {call: cryptography.hazmat.primitives.hashes.SHAKE256, algorithm: SHA-3, name: SHAKE256, primitive: xof}
+  - {call: cryptography.hazmat.primitives.hashes.BLAKE2s, algorithm: BLAKE2, name: BLAKE2s, primitive: hash}
+  - {call: cryptography.hazmat.primitives.hashes.SM3, algorithm: SM3, primitive: hash}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.SM4, algorithm: SM4, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.Blowfish, algorithm: Blowfish, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.CAST5, algorithm: CAST5, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.SEED, algorithm: SEED, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.IDEA, algorithm: IDEA, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.ARC4, algorithm: RC4, primitive: stream-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.algorithms.RC2, algorithm: RC2, primitive: block-cipher}
+  - {call: cryptography.hazmat.primitives.ciphers.aead.AESGCMSIV, algorithm: AES, name: AES-GCM-SIV, primitive: ae}
+  - {call: cryptography.hazmat.primitives.keywrap.aes_key_wrap, algorithm: AES, name: AES key wrap, primitive: key-wrap}
+  - {call: cryptography.hazmat.primitives.keywrap.aes_key_unwrap, algorithm: AES, name: AES key wrap, primitive: key-wrap}
+  - {call: cryptography.hazmat.primitives.keywrap.aes_key_wrap_with_padding, algorithm: AES,
+     name: AES key wrap, primitive: key-wrap}
+  - {call: cryptography.hazmat.primitives.poly1305.Poly1305, algorithm: Poly1305, primitive: mac}
+  - {call: cryptography.hazmat.primitives.kdf.hkdf.HKDFExpand, algorithm: HKDF, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.kbkdf.KBKDFHMAC, algorithm: SP800-108, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.argon2.Argon2d, algorithm: Argon2, name: Argon2d, primitive: kdf}
+  - {call: cryptography.hazmat.primitives.kdf.argon2.Argon2i, algorithm: Argon2, name: Argon2i, primitive: kdf}
+  # ---- standard library (more)
+  - {call: hmac.HMAC, algorithm: HMAC, primitive: mac}
+  - {call: hashlib.sha3_224, algorithm: SHA-3, name: SHA3-224, primitive: hash}
+  - {call: hashlib.sha3_384, algorithm: SHA-3, name: SHA3-384, primitive: hash}
+  - {call: hashlib.shake_128, algorithm: SHA-3, name: SHAKE128, primitive: xof}
+  - {call: hashlib.shake_256, algorithm: SHA-3, name: SHAKE256, primitive: xof}
+  - {call: hashlib.file_digest, from_arg: {index: 1, keyword: digest}, label: hashlib.file_digest,
+     primitive: hash}
+  # ---- PyCryptodome (more; Cryptodome.* is an alias)
+  - {call: Crypto.PublicKey.RSA.import_key, algorithm: RSA, name: RSA key}
+  - {call: Crypto.PublicKey.RSA.construct, algorithm: RSA, name: RSA key}
+  - {call: Crypto.PublicKey.ECC.import_key, algorithm: EC, name: EC key}
+  - {call: Crypto.PublicKey.ECC.construct, algorithm: EC, curve: {keyword: curve}}
+  - {call: Crypto.Signature.eddsa.new, algorithm: EdDSA, primitive: signature}
+  - {call: Crypto.Cipher.PKCS1_v1_5.new, algorithm: RSAES-PKCS1, primitive: pke}
+  - {call: Crypto.Cipher.ChaCha20.new, algorithm: ChaCha20, primitive: stream-cipher}
+  - {call: Crypto.Cipher.Salsa20.new, algorithm: Salsa20, primitive: stream-cipher}
+  - {call: Crypto.Cipher.Blowfish.new, algorithm: Blowfish, primitive: block-cipher}
+  - {call: Crypto.Cipher.ARC4.new, algorithm: RC4, primitive: stream-cipher}
+  - {call: Crypto.Hash.SHA224.new, algorithm: SHA-2, name: SHA-224, primitive: hash}
+  - {call: Crypto.Hash.SHA384.new, algorithm: SHA-2, name: SHA-384, primitive: hash}
+  - {call: Crypto.Hash.SHA512.new, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: Crypto.Hash.SHA3_256.new, algorithm: SHA-3, name: SHA3-256, primitive: hash}
+  - {call: Crypto.Hash.BLAKE2b.new, algorithm: BLAKE2, name: BLAKE2b, primitive: hash}
+  - {call: Crypto.Hash.MD4.new, algorithm: MD4, primitive: hash}
+  - {call: Crypto.Hash.RIPEMD160.new, algorithm: RIPEMD, name: RIPEMD-160, primitive: hash}
+  - {call: Crypto.Hash.CMAC.new, algorithm: CMAC, primitive: mac}
+  - {call: Crypto.Protocol.KDF.PBKDF2, algorithm: PBKDF2, primitive: kdf}
+  - {call: Crypto.Protocol.KDF.scrypt, algorithm: scrypt, primitive: kdf}
+  - {call: Crypto.Protocol.KDF.HKDF, algorithm: HKDF, primitive: kdf}
+  - {call: Crypto.Protocol.KDF.bcrypt, algorithm: bcrypt, primitive: kdf}
+  # ---- PyNaCl
+  - {call: nacl.signing.SigningKey, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: nacl.signing.SigningKey.generate, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: nacl.signing.VerifyKey, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: nacl.public.PrivateKey, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: nacl.public.PrivateKey.generate, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: nacl.public.PublicKey, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: nacl.public.Box, algorithm: ECDH, name: NaCl Box (X25519 + XSalsa20-Poly1305), primitive: pke}
+  - {call: nacl.public.SealedBox, algorithm: ECDH, name: NaCl SealedBox (X25519 + XSalsa20-Poly1305),
+     primitive: pke}
+  - {call: nacl.secret.SecretBox, algorithm: Salsa20, name: XSalsa20-Poly1305, primitive: ae}
+  - {call: nacl.secret.Aead, algorithm: ChaCha20, name: XChaCha20-Poly1305, primitive: ae}
+  - {call: nacl.hash.sha256, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: nacl.hash.sha512, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: nacl.hash.blake2b, algorithm: BLAKE2, name: BLAKE2b, primitive: hash}
+  - {call: nacl.pwhash.argon2id.*, algorithm: Argon2, name: Argon2id, primitive: kdf}
+  - {call: nacl.pwhash.argon2i.*, algorithm: Argon2, name: Argon2i, primitive: kdf}
+  - {call: nacl.pwhash.scrypt.*, algorithm: scrypt, primitive: kdf}
+  - {call: nacl.bindings.crypto_sign_keypair, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: nacl.bindings.crypto_box_keypair, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: nacl.bindings.crypto_scalarmult, algorithm: ECDH, name: X25519, primitive: key-agree}
+  # ---- bcrypt (pyca) and passlib
+  - {call: bcrypt.hashpw, algorithm: bcrypt, primitive: kdf}
+  - {call: bcrypt.checkpw, algorithm: bcrypt, primitive: kdf}
+  - {call: bcrypt.gensalt, algorithm: bcrypt, primitive: kdf}
+  - {call: bcrypt.kdf, algorithm: bcrypt, primitive: kdf}
+  - {call: passlib.hash.bcrypt, algorithm: bcrypt, primitive: kdf}
+  - {call: passlib.hash.bcrypt_sha256, algorithm: bcrypt, primitive: kdf}
+  - {call: passlib.hash.argon2, algorithm: Argon2, primitive: kdf}
+  - {call: passlib.hash.scrypt, algorithm: scrypt, primitive: kdf}
+  - {call: passlib.hash.pbkdf2_sha1, algorithm: PBKDF2, name: PBKDF2-SHA1, primitive: kdf}
+  - {call: passlib.hash.pbkdf2_sha256, algorithm: PBKDF2, name: PBKDF2-SHA256, primitive: kdf}
+  - {call: passlib.hash.pbkdf2_sha512, algorithm: PBKDF2, name: PBKDF2-SHA512, primitive: kdf}
+  - {call: passlib.hash.sha256_crypt, algorithm: SHA-2, name: sha256_crypt, primitive: kdf}
+  - {call: passlib.hash.sha512_crypt, algorithm: SHA-2, name: sha512_crypt, primitive: kdf}
+  - {call: passlib.hash.md5_crypt, algorithm: MD5, name: md5_crypt, primitive: kdf}
+  - {call: passlib.hash.des_crypt, algorithm: DES, name: des_crypt, primitive: kdf}
+  - {call: passlib.context.CryptContext, from_arg: {index: 0, keyword: schemes}, name_map: passlib,
+     label: passlib CryptContext}
+  # ---- python-ecdsa
+  - {call: ecdsa.SigningKey.generate, algorithm: ECDSA, primitive: signature, curve: {keyword: curve}}
+  - {call: ecdsa.SigningKey.from_string, algorithm: ECDSA, primitive: signature,
+     curve: {index: 1, keyword: curve}}
+  - {call: ecdsa.SigningKey.from_pem, algorithm: ECDSA, primitive: signature}
+  - {call: ecdsa.SigningKey.from_der, algorithm: ECDSA, primitive: signature}
+  - {call: ecdsa.VerifyingKey.from_string, algorithm: ECDSA, primitive: signature,
+     curve: {index: 1, keyword: curve}}
+  - {call: ecdsa.VerifyingKey.from_pem, algorithm: ECDSA, primitive: signature}
+  - {call: ecdsa.VerifyingKey.from_der, algorithm: ECDSA, primitive: signature}
+  - {call: ecdsa.NIST192p, curve_name: P-192}
+  - {call: ecdsa.NIST224p, curve_name: P-224}
+  - {call: ecdsa.NIST256p, curve_name: P-256}
+  - {call: ecdsa.NIST384p, curve_name: P-384}
+  - {call: ecdsa.NIST521p, curve_name: P-521}
+  - {call: ecdsa.SECP256k1, curve_name: secp256k1}
+  - {call: ecdsa.BRAINPOOLP256r1, curve_name: brainpoolP256r1}
+  # ---- python-rsa
+  - {call: rsa.newkeys, algorithm: RSA, key_size: {index: 0, keyword: nbits}}
+  - {call: rsa.sign, algorithm: RSASSA-PKCS1, primitive: signature}
+  - {call: rsa.verify, algorithm: RSASSA-PKCS1, primitive: signature}
+  - {call: rsa.encrypt, algorithm: RSAES-PKCS1, primitive: pke}
+  - {call: rsa.decrypt, algorithm: RSAES-PKCS1, primitive: pke}
+  - {call: rsa.PrivateKey.load_pkcs1, algorithm: RSA, name: RSA key}
+  - {call: rsa.PublicKey.load_pkcs1, algorithm: RSA, name: RSA key}
+  - {call: rsa.PublicKey.load_pkcs1_openssl_pem, algorithm: RSA, name: RSA key}
+  # ---- pyOpenSSL
+  - {call: OpenSSL.crypto.TYPE_RSA, algorithm: RSA}
+  - {call: OpenSSL.crypto.TYPE_DSA, algorithm: DSA, primitive: signature}
+  - {call: OpenSSL.crypto.TYPE_EC, algorithm: EC}
+  - {call: OpenSSL.crypto.sign, from_arg: {index: 2}, label: pyOpenSSL sign, primitive: signature}
+  - {call: OpenSSL.crypto.verify, from_arg: {index: 3}, label: pyOpenSSL verify, primitive: signature}
+  # ---- JOSE / JWT
+  - {call: jwt.encode, from_arg: {index: 2, keyword: algorithm}, name_map: jose, label: JWT signing}
+  - {call: jwt.decode, from_arg: {index: 2, keyword: algorithms}, name_map: jose,
+     label: JWT verification}
+  - {call: jwt.algorithms.RSAAlgorithm, algorithm: RSASSA-PKCS1, name: JWT RSA, primitive: signature}
+  - {call: jwt.algorithms.RSAPSSAlgorithm, algorithm: RSASSA-PSS, name: JWT RSA-PSS, primitive: signature}
+  - {call: jwt.algorithms.ECAlgorithm, algorithm: ECDSA, name: JWT ECDSA, primitive: signature}
+  - {call: jwt.algorithms.OKPAlgorithm, algorithm: EdDSA, name: JWT EdDSA, primitive: signature}
+  - {call: jwt.algorithms.HMACAlgorithm, algorithm: HMAC, name: JWT HMAC, primitive: mac}
+  - {call: jose.jwt.encode, from_arg: {index: 2, keyword: algorithm}, name_map: jose, label: JWT signing}
+  - {call: jose.jwt.decode, from_arg: {index: 2, keyword: algorithms}, name_map: jose,
+     label: JWT verification}
+  - {call: jose.jws.sign, from_arg: {index: 3, keyword: algorithm}, name_map: jose, label: JWS signing}
+  - {call: jose.jws.verify, from_arg: {index: 2, keyword: algorithms}, name_map: jose,
+     label: JWS verification}
+  - {call: josepy.RS256, algorithm: RSASSA-PKCS1, name: RS256, primitive: signature}
+  - {call: josepy.RS384, algorithm: RSASSA-PKCS1, name: RS384, primitive: signature}
+  - {call: josepy.RS512, algorithm: RSASSA-PKCS1, name: RS512, primitive: signature}
+  - {call: josepy.PS256, algorithm: RSASSA-PSS, name: PS256, primitive: signature}
+  - {call: josepy.ES256, algorithm: ECDSA, name: ES256 (P-256), primitive: signature}
+  - {call: josepy.ES384, algorithm: ECDSA, name: ES384 (P-384), primitive: signature}
+  - {call: josepy.ES512, algorithm: ECDSA, name: ES512 (P-521), primitive: signature}
+  - {call: josepy.HS256, algorithm: HMAC, name: HS256, primitive: mac}
+  - {call: josepy.JWKRSA, algorithm: RSA, name: RSA key (JWK)}
+  - {call: josepy.JWKEC, algorithm: EC, name: EC key (JWK)}
+  # ---- paramiko used as a library
+  - {call: paramiko.RSAKey.generate, algorithm: RSA, key_size: {index: 0, keyword: bits}}
+  - {call: paramiko.RSAKey, algorithm: RSA, name: RSA key}
+  - {call: paramiko.RSAKey.from_private_key_file, algorithm: RSA, name: RSA key}
+  - {call: paramiko.ECDSAKey.generate, algorithm: ECDSA, primitive: signature}
+  - {call: paramiko.ECDSAKey, algorithm: ECDSA, name: ECDSA key, primitive: signature}
+  - {call: paramiko.ECDSAKey.from_private_key_file, algorithm: ECDSA, name: ECDSA key, primitive: signature}
+  - {call: paramiko.Ed25519Key, algorithm: EdDSA, name: Ed25519 key, primitive: signature}
+  - {call: paramiko.Ed25519Key.from_private_key_file, algorithm: EdDSA, name: Ed25519 key,
+     primitive: signature}
+  - {call: paramiko.DSSKey, algorithm: DSA, name: DSA key, primitive: signature}
+
+go:
+  # ---- asymmetric
+  - {call: crypto/ecdsa.GenerateKey, algorithm: ECDSA, primitive: signature, curve: {index: 0}}
+  - {call: crypto/ecdsa.Sign, algorithm: ECDSA, primitive: signature}
+  - {call: crypto/ecdsa.SignASN1, algorithm: ECDSA, primitive: signature}
+  - {call: crypto/ecdsa.Verify, algorithm: ECDSA, primitive: signature}
+  - {call: crypto/ecdsa.VerifyASN1, algorithm: ECDSA, primitive: signature}
+  - {call: crypto/ecdsa.ParseRawPrivateKey, algorithm: ECDSA, primitive: signature, curve: {index: 0}}
+  - {call: crypto/rsa.GenerateKey, algorithm: RSA, key_size: {index: 1}}
+  - {call: crypto/rsa.GenerateMultiPrimeKey, algorithm: RSA, key_size: {index: 2}}
+  - {call: crypto/rsa.SignPKCS1v15, algorithm: RSASSA-PKCS1, primitive: signature}
+  - {call: crypto/rsa.VerifyPKCS1v15, algorithm: RSASSA-PKCS1, primitive: signature}
+  - {call: crypto/rsa.SignPSS, algorithm: RSASSA-PSS, primitive: signature}
+  - {call: crypto/rsa.VerifyPSS, algorithm: RSASSA-PSS, primitive: signature}
+  - {call: crypto/rsa.EncryptOAEP, algorithm: RSAES-OAEP, primitive: pke}
+  - {call: crypto/rsa.DecryptOAEP, algorithm: RSAES-OAEP, primitive: pke}
+  - {call: crypto/rsa.EncryptPKCS1v15, algorithm: RSAES-PKCS1, primitive: pke}
+  - {call: crypto/rsa.DecryptPKCS1v15, algorithm: RSAES-PKCS1, primitive: pke}
+  - {call: crypto/ed25519.GenerateKey, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/ed25519.NewKeyFromSeed, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/ed25519.Sign, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/ed25519.Verify, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/ecdh.P256, algorithm: ECDH, name: ECDH-P-256, primitive: key-agree}
+  - {call: crypto/ecdh.P384, algorithm: ECDH, name: ECDH-P-384, primitive: key-agree}
+  - {call: crypto/ecdh.P521, algorithm: ECDH, name: ECDH-P-521, primitive: key-agree}
+  - {call: crypto/ecdh.X25519, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: crypto/dsa.GenerateKey, algorithm: DSA, primitive: signature}
+  - {call: crypto/dsa.Sign, algorithm: DSA, primitive: signature}
+  - {call: crypto/mlkem.GenerateKey768, algorithm: ML-KEM, name: ML-KEM-768, primitive: kem}
+  - {call: crypto/mlkem.GenerateKey1024, algorithm: ML-KEM, name: ML-KEM-1024, primitive: kem}
+  - {call: crypto/mlkem.NewEncapsulationKey768, algorithm: ML-KEM, name: ML-KEM-768, primitive: kem}
+  - {call: crypto/mlkem.NewEncapsulationKey1024, algorithm: ML-KEM, name: ML-KEM-1024, primitive: kem}
+  - {call: crypto/elliptic.P224, curve_name: P-224}
+  - {call: crypto/elliptic.P256, curve_name: P-256}
+  - {call: crypto/elliptic.P384, curve_name: P-384}
+  - {call: crypto/elliptic.P521, curve_name: P-521}
+  # X.509: the algorithm comes from the keys, which the detector cannot see
+  - {call: crypto/x509.CreateCertificate, label: X.509 certificate signing}
+  - {call: crypto/x509.CreateCertificateRequest, label: X.509 CSR signing}
+  - {call: crypto/x509.CreateRevocationList, label: X.509 CRL signing}
+  # algorithm identifiers passed as values (x509.Certificate{SignatureAlgorithm: ...}, tls.Config)
+  - {call: crypto/x509.SHA1WithRSA, algorithm: RSASSA-PKCS1, name: SHA1-RSA, primitive: signature}
+  - {call: crypto/x509.SHA256WithRSA, algorithm: RSASSA-PKCS1, name: SHA256-RSA, primitive: signature}
+  - {call: crypto/x509.SHA384WithRSA, algorithm: RSASSA-PKCS1, name: SHA384-RSA, primitive: signature}
+  - {call: crypto/x509.SHA512WithRSA, algorithm: RSASSA-PKCS1, name: SHA512-RSA, primitive: signature}
+  - {call: crypto/x509.SHA256WithRSAPSS, algorithm: RSASSA-PSS, name: SHA256-RSAPSS, primitive: signature}
+  - {call: crypto/x509.SHA384WithRSAPSS, algorithm: RSASSA-PSS, name: SHA384-RSAPSS, primitive: signature}
+  - {call: crypto/x509.SHA512WithRSAPSS, algorithm: RSASSA-PSS, name: SHA512-RSAPSS, primitive: signature}
+  - {call: crypto/x509.ECDSAWithSHA256, algorithm: ECDSA, name: ECDSA-SHA256, primitive: signature}
+  - {call: crypto/x509.ECDSAWithSHA384, algorithm: ECDSA, name: ECDSA-SHA384, primitive: signature}
+  - {call: crypto/x509.ECDSAWithSHA512, algorithm: ECDSA, name: ECDSA-SHA512, primitive: signature}
+  - {call: crypto/x509.PureEd25519, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/x509.RSA, algorithm: RSA}
+  - {call: crypto/x509.ECDSA, algorithm: ECDSA, primitive: signature}
+  - {call: crypto/x509.Ed25519, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: crypto/tls.CurveP256, algorithm: ECDH, name: ECDH-P-256, primitive: key-agree}
+  - {call: crypto/tls.CurveP384, algorithm: ECDH, name: ECDH-P-384, primitive: key-agree}
+  - {call: crypto/tls.CurveP521, algorithm: ECDH, name: ECDH-P-521, primitive: key-agree}
+  - {call: crypto/tls.X25519, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: crypto/tls.X25519MLKEM768, algorithm: ML-KEM, name: X25519MLKEM768, primitive: kem}
+  - {call: crypto.SHA1, algorithm: SHA-1, primitive: hash}
+  - {call: crypto.SHA256, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: crypto.SHA384, algorithm: SHA-2, name: SHA-384, primitive: hash}
+  - {call: crypto.SHA512, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: crypto.MD5, algorithm: MD5, primitive: hash}
+  # ---- symmetric, hashes, MAC
+  - {call: crypto/cipher.NewGCM, label: GCM mode (block cipher not visible here), primitive: ae}
+  - {call: crypto/aes.NewCipher, algorithm: AES, primitive: block-cipher}
+  - {call: crypto/des.NewCipher, algorithm: DES, primitive: block-cipher}
+  - {call: crypto/des.NewTripleDESCipher, algorithm: 3DES, primitive: block-cipher}
+  - {call: crypto/rc4.NewCipher, algorithm: RC4, primitive: stream-cipher}
+  - {call: crypto/sha1.New, algorithm: SHA-1, primitive: hash}
+  - {call: crypto/sha1.Sum, algorithm: SHA-1, primitive: hash}
+  - {call: crypto/sha256.New, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: crypto/sha256.Sum256, algorithm: SHA-2, name: SHA-256, primitive: hash}
+  - {call: crypto/sha256.New224, algorithm: SHA-2, name: SHA-224, primitive: hash}
+  - {call: crypto/sha256.Sum224, algorithm: SHA-2, name: SHA-224, primitive: hash}
+  - {call: crypto/sha512.*, algorithm: SHA-2, name: SHA-512, primitive: hash}
+  - {call: crypto/md5.*, algorithm: MD5, primitive: hash}
+  - {call: crypto/sha3.*, algorithm: SHA-3, primitive: hash}
+  - {call: crypto/hmac.New, algorithm: HMAC, primitive: mac}
+  - {call: crypto/hkdf.*, algorithm: HKDF, primitive: kdf}
+  - {call: crypto/pbkdf2.Key, algorithm: PBKDF2, primitive: kdf}
+  # ---- golang.org/x/crypto
+  - {call: golang.org/x/crypto/chacha20poly1305.New, algorithm: ChaCha20, name: ChaCha20-Poly1305, primitive: ae}
+  - {call: golang.org/x/crypto/chacha20poly1305.NewX, algorithm: ChaCha20, name: XChaCha20-Poly1305, primitive: ae}
+  - {call: golang.org/x/crypto/curve25519.X25519, algorithm: ECDH, name: X25519, primitive: key-agree}
+  - {call: golang.org/x/crypto/nacl/box.*, algorithm: ECDH, name: X25519 (NaCl box), primitive: pke}
+  - {call: golang.org/x/crypto/ed25519.*, algorithm: EdDSA, name: Ed25519, primitive: signature}
+  - {call: golang.org/x/crypto/sha3.*, algorithm: SHA-3, primitive: hash}
+  - {call: golang.org/x/crypto/pbkdf2.Key, algorithm: PBKDF2, primitive: kdf}
+  - {call: golang.org/x/crypto/scrypt.Key, algorithm: scrypt, primitive: kdf}
+  - {call: golang.org/x/crypto/argon2.*, algorithm: Argon2, primitive: kdf}
+  - {call: golang.org/x/crypto/bcrypt.*, algorithm: bcrypt, primitive: kdf}
+  - {call: golang.org/x/crypto/hkdf.*, algorithm: HKDF, primitive: kdf}
+
+java:
+  # ---- JCA / JCE: the algorithm is the first argument
+  - {call: java.security.Signature.getInstance, from_arg: {index: 0}, label: JCA Signature, primitive: signature}
+  - {call: java.security.KeyPairGenerator.getInstance, from_arg: {index: 0}, label: JCA KeyPairGenerator}
+  - {call: java.security.KeyFactory.getInstance, from_arg: {index: 0}, label: JCA KeyFactory}
+  - {call: java.security.MessageDigest.getInstance, from_arg: {index: 0}, label: JCA MessageDigest, primitive: hash}
+  - {call: javax.crypto.Cipher.getInstance, from_arg: {index: 0}, label: JCE Cipher}
+  - {call: javax.crypto.Mac.getInstance, from_arg: {index: 0}, label: JCE Mac, primitive: mac}
+  - {call: javax.crypto.KeyGenerator.getInstance, from_arg: {index: 0}, label: JCE KeyGenerator}
+  - {call: javax.crypto.KeyAgreement.getInstance, from_arg: {index: 0}, label: JCE KeyAgreement, primitive: key-agree}
+  - {call: javax.crypto.SecretKeyFactory.getInstance, from_arg: {index: 0}, label: JCE SecretKeyFactory}
+  - {call: new javax.crypto.spec.SecretKeySpec, from_arg: {index: 1}, label: JCE SecretKeySpec}
+  - {call: new java.security.spec.ECGenParameterSpec, algorithm: EC, curve: {index: 0}}
+  - {call: new java.security.spec.RSAKeyGenParameterSpec, algorithm: RSA, key_size: {index: 0}}
+  - {call: new javax.crypto.spec.GCMParameterSpec, algorithm: AES, name: AES-GCM, primitive: ae}
+  - {call: new javax.crypto.spec.PBEKeySpec, algorithm: PBKDF2, primitive: kdf}

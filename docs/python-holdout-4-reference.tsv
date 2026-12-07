@@ -1,0 +1,79 @@
+sample	path	line	algorithm_or_role	context
+python-fido2	fido2/cose.py	141	SHA-256	ES256 message hash selector
+python-fido2	fido2/cose.py	146	ECDSA	ES256 verification on P-256 with SHA-256
+python-fido2	fido2/cose.py	147	P-256	ES256 curve selector
+python-fido2	fido2/cose.py	149	ECDSA	ES256 signature scheme selector, SHA-256 via class attribute
+python-fido2	fido2/cose.py	183	SHA-384	ES384 message hash selector
+python-fido2	fido2/cose.py	188	ECDSA	ES384 verification on P-384 with SHA-384
+python-fido2	fido2/cose.py	189	P-384	ES384 curve selector
+python-fido2	fido2/cose.py	191	ECDSA	ES384 signature scheme selector, SHA-384 via class attribute
+python-fido2	fido2/cose.py	216	SHA-512	ES512 message hash selector
+python-fido2	fido2/cose.py	221	ECDSA	ES512 verification on P-521 with SHA-512
+python-fido2	fido2/cose.py	222	P-521	ES512 curve selector
+python-fido2	fido2/cose.py	224	ECDSA	ES512 signature scheme selector, SHA-512 via class attribute
+python-fido2	fido2/cose.py	249	SHA-256	RS256 message hash selector
+python-fido2	fido2/cose.py	252	RSA	RS256 verification, PKCS#1 v1.5, key size supplied
+python-fido2	fido2/cose.py	254	PKCS#1 v1.5	RS256 padding selector, SHA-256 via class attribute
+python-fido2	fido2/cose.py	265	SHA-256	PS256 message hash selector
+python-fido2	fido2/cose.py	268	RSA	PS256 verification, PSS, key size supplied
+python-fido2	fido2/cose.py	273	RSA-PSS	PS256 padding selector
+python-fido2	fido2/cose.py	274	MGF1 (SHA-256)	PS256 mask generation; MAX_LENGTH salt policy, not a numeric length
+python-fido2	fido2/cose.py	292	Ed25519	EdDSA/Ed25519 verification on typed receiver, parsing not counted separately
+python-fido2	fido2/cose.py	321	Ed448	Ed448 verification on typed receiver, parsing not counted separately
+python-fido2	fido2/cose.py	340	SHA-1	RS1 legacy message hash selector; dispatchable but not advertised
+python-fido2	fido2/cose.py	343	RSA	RS1 verification with SHA-1, key size supplied
+python-fido2	fido2/cose.py	345	PKCS#1 v1.5	RS1 padding selector, SHA-1 via class attribute
+python-fido2	fido2/cose.py	356	SHA-256	ES256K message hash selector
+python-fido2	fido2/cose.py	361	ECDSA	ES256K verification on secp256k1 with SHA-256
+python-fido2	fido2/cose.py	362	secp256k1	ES256K curve selector
+python-fido2	fido2/cose.py	364	ECDSA	ES256K signature scheme selector, SHA-256 via class attribute
+python-fido2	fido2/ctap2/pin.py	109	SHA-256	V1 derives its shared key by hashing ECDH output via local helper
+python-fido2	fido2/ctap2/pin.py	113	EC (P-256)	V1 fresh key generation and curve selector
+python-fido2	fido2/ctap2/pin.py	125	P-256	V1 peer point curve selector, not a separate key generation
+python-fido2	fido2/ctap2/pin.py	126	ECDH	V1/V2 P-256 key agreement before dispatch to configurable KDF
+python-fido2	fido2/ctap2/pin.py	131	AES-CBC	V1 zero IV of 16 bytes; length not guaranteed at cipher factory, normal flow uses 32-byte key
+python-fido2	fido2/ctap2/pin.py	136	AES-CBC	V1 encryption update/finalize via local cipher factory, same line
+python-fido2	fido2/ctap2/pin.py	141	AES-CBC	V1 decryption update/finalize via local cipher factory, same line
+python-fido2	fido2/ctap2/pin.py	144	HMAC-SHA-256	V1 authenticates via local helper, truncates to 16 bytes
+python-fido2	fido2/ctap2/pin.py	167	HKDF-SHA-256	V2 HMAC key, 32-byte output, separate info label and fixed zero salt
+python-fido2	fido2/ctap2/pin.py	168	SHA-256	V2 HMAC key HKDF digest selector
+python-fido2	fido2/ctap2/pin.py	174	HKDF-SHA-256	V2 AES key, 32-byte output, separate info label and fixed zero salt
+python-fido2	fido2/ctap2/pin.py	175	SHA-256	V2 AES key HKDF digest selector
+python-fido2	fido2/ctap2/pin.py	185	AES-CBC	V2 supplied IV; length not guaranteed at factory, normal flow uses 32-byte key
+python-fido2	fido2/ctap2/pin.py	193	AES-CBC	V2 encryption update/finalize via local cipher factory, same line
+python-fido2	fido2/ctap2/pin.py	200	AES-CBC	V2 decryption update/finalize via local cipher factory, same line
+python-fido2	fido2/ctap2/pin.py	204	HMAC-SHA-256	V2 authenticates via local helper, full tag
+python-fido2	fido2/ctap2/pin.py	304	SHA-256	PIN digest via local helper, first 16 bytes
+python-fido2	fido2/ctap2/pin.py	429	SHA-256	Old PIN digest via local helper, first 16 bytes
+python-fido2	fido2/utils.py	83	SHA-256	Hash context and nested hash selector; generic helper
+python-fido2	fido2/utils.py	95	HMAC-SHA-256	MAC context and nested hash selector; generic helper
+werkzeug	src/werkzeug/security.py	43	scrypt	Password KDF; n/r/p runtime, branch fallback 32768/8/1
+werkzeug	src/werkzeug/security.py	64	PBKDF2-HMAC	Password KDF; digest and iterations runtime, branch fallback SHA-256 / 1000000
+werkzeug	src/werkzeug/security.py	108	scrypt (default)	Delegates to local KDF dispatcher, scrypt default and 16-character salt at signature line 74, both overridable
+werkzeug	src/werkzeug/http.py	981	SHA-1	ETag cache validation, not a signature or password check
+werkzeug	src/werkzeug/wsgi.py	-	-	No scored occurrence
+black	src/black/cache.py	92	SHA-256	Cache file-content digest
+black	src/black/mode.py	262	SHA-256	Truncated formatting-mode cache key segment
+black	src/black/mode.py	271	SHA-256	Truncated feature-list cache key segment
+black	src/black/lines.py	-	-	No scored occurrence
+black	src/black/comments.py	-	-	No scored occurrence
+fastapi	fastapi/security/__init__.py	-	-	No scored occurrence
+fastapi	fastapi/security/api_key.py	-	-	No scored occurrence; extracts credentials
+fastapi	fastapi/security/base.py	-	-	No scored occurrence
+fastapi	fastapi/security/http.py	-	-	No scored occurrence; HTTP Digest class parses authorization, does not hash or verify
+fastapi	fastapi/security/oauth2.py	-	-	No scored occurrence; parses/extracts credentials and tokens
+fastapi	fastapi/security/open_id_connect_url.py	-	-	No scored occurrence
+fastapi	fastapi/security/utils.py	-	-	No scored occurrence
+fabric	fabric/connection.py	-	-	Delegates to Paramiko SSHClient without selecting an algorithm
+fabric	fabric/auth.py	-	-	Uses Paramiko authentication and key-loading abstractions without selecting an algorithm
+fabric	fabric/config.py	-	-	No scored occurrence
+paramiko	paramiko/hostkeys.py	300	HMAC-SHA-1	OpenSSH known_hosts hostname hashing, not SSH signatures; lines 294 and 299 only query digest size
+paramiko	paramiko/rsakey.py	43	SHA-256	SSH RSA signature hash registry
+paramiko	paramiko/rsakey.py	44	SHA-256	SSH RSA certificate signature hash registry alias
+paramiko	paramiko/rsakey.py	45	SHA-512	SSH RSA signature hash registry
+paramiko	paramiko/rsakey.py	46	SHA-512	SSH RSA certificate signature hash registry alias
+paramiko	paramiko/rsakey.py	141	RSA	PKCS#1 v1.5 sign with runtime hash choice, SHA-512 fallback
+paramiko	paramiko/rsakey.py	143	PKCS#1 v1.5	SSH signature padding selector
+paramiko	paramiko/rsakey.py	170	RSA	PKCS#1 v1.5 verification with hash from allowlisted SSH identifiers
+paramiko	paramiko/rsakey.py	171	PKCS#1 v1.5	SSH verification padding selector
+paramiko	paramiko/rsakey.py	188	RSA	Key generation, exponent 65537, key size not resolved

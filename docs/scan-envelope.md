@@ -30,7 +30,8 @@ Example: [`tests/fixtures/envelope/sample.json`](../tests/fixtures/envelope/samp
 | `revision` | commit SHA for git sources |
 | `scanners[]` | `{name, version?, status, message?}`; `status` is `ok`, `error` or `skipped` |
 | `not_inspected[]` | what could not be inspected (unsupported language, scanner error...) |
-| `owners[]` | owners found for this source (e.g. from `CODEOWNERS`) |
+| `owners[]` | every owner named for this source (e.g. from `CODEOWNERS`) |
+| `codeowners` | `{file, rules: [{pattern, owners[]}]}`: the `CODEOWNERS` rules in file order (last match wins, an empty `owners` clears ownership), so that each finding's file can be mapped to its owners |
 
 `not_inspected` and scanner statuses are what lets the platform say "unknown" instead of
 "safe".

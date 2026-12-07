@@ -108,11 +108,41 @@ packages:
     ids: [CVE-2026-00000, GHSA-xxxx-xxxx-xxxx]
 ```
 
-Matching against SBOM versions is planned for phase 5.
+Matching against SBOM versions is planned for phase 5. These advisory files can be
+validated, but `impact` rejects them with exit code 1 instead of returning an empty report.
+`impact` also rejects advisories marked `withdrawn`.
 
-## Evaluation (phase 1)
+## Evaluation
 
-For each asset, each matcher rates each leaf of the asset's expression (`AFFECTED`,
-`POSSIBLY` when the asset is less precise than the matcher, e.g. generic `RSA` vs
-`RSASSA-PSS`), and the expression is evaluated as described in [taxonomy.md](taxonomy.md).
-Assets matched by an exclusion are reported as not affected, with the exclusion shown.
+`crypto-impact impact ADVISORY INPUT...` (advisory file or built-in scenario id; inputs are
+scan envelopes, CBOMs or certificates).
+
+- `family` and `algorithm_family` rate each **leaf** of the asset's expression: `AFFECTED`,
+  or `POSSIBLY` when the asset is less precise than the matcher (generic `RSA` vs
+  `RSASSA-PSS`). Ratings are combined across matchers (OR) *before* the expression is
+  evaluated as described in [taxonomy.md](taxonomy.md), so "IFP or ECDLP broken" breaks a
+  composite RSA + ECDSA signature.
+- The other fields are checked on the **asset**. When the asset does not state the value
+  (no curve, no key size...), it is at most `POSSIBLY` and the report says what is missing.
+  Curve aliases are recognised (`P-256` = `secp256r1` = `prime256v1`).
+- Assets fully matched by an exclusion are not affected.
+
+Report statuses:
+
+| Status | Meaning |
+|---|---|
+| `affected` | every part the asset needs is matched |
+| `possibly-affected` | the asset may be affected; the report says what to check |
+| `hybrid-partially-affected` | a hybrid with one component matched; still protected by the other |
+| `unclassified` | nothing is known about what the asset rests on; listed apart, never "safe" |
+
+`--format markdown|json|sarif`; `--fail-on affected` (exit 3 if anything is affected) or
+`--fail-on possibly` (also possibly affected and unclassified) for CI. SARIF results
+cover findings with a file location; unclassified assets are in the Markdown and JSON reports
+only. A visible runtime default is evidence to verify, not a resolved parameter. JSON findings
+carry `unresolved` fields and `runtime_defaults` separately.
+
+Use `--require-coverage` independently of `--fail-on`. It writes the report, then exits 4 if
+any input declares inspection gaps or has no coverage information. A successful run means
+no gaps were reported, not that every cryptographic use was found. Each report format
+carries coverage, including SARIF run properties.

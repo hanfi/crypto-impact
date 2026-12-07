@@ -8,6 +8,7 @@ from typing import Any
 from . import expr as ex
 
 CONFIDENCE_ORDER = {"unknown": 0, "probable": 1, "confirmed": 2}
+type RuntimeDefault = str | int | list[str]
 
 
 def weakest(confidences: list[str]) -> str:
@@ -77,6 +78,8 @@ class CryptoAsset:
     parent: str | None = None
     provided_by: list[str] = field(default_factory=list)
     details: dict[str, str] = field(default_factory=dict)
+    unresolved: tuple[str, ...] = ()
+    runtime_defaults: dict[str, RuntimeDefault] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         data: dict[str, Any] = {
@@ -107,4 +110,8 @@ class CryptoAsset:
             data["occurrences"] = [o.to_dict() for o in self.occurrences]
         if self.details:
             data["details"] = dict(self.details)
+        if self.unresolved:
+            data["unresolved"] = list(self.unresolved)
+        if self.runtime_defaults:
+            data["runtime_defaults"] = dict(self.runtime_defaults)
         return data

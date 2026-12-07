@@ -1,5 +1,54 @@
 {
   "$defs": {
+    "CodeOwners": {
+      "additionalProperties": false,
+      "properties": {
+        "file": {
+          "description": "Path of the CODEOWNERS file in the repository.",
+          "minLength": 1,
+          "title": "File",
+          "type": "string"
+        },
+        "rules": {
+          "description": "In file order; the last match wins.",
+          "items": {
+            "$ref": "#/$defs/CodeOwnersRule"
+          },
+          "title": "Rules",
+          "type": "array"
+        }
+      },
+      "required": [
+        "file",
+        "rules"
+      ],
+      "title": "CodeOwners",
+      "type": "object"
+    },
+    "CodeOwnersRule": {
+      "additionalProperties": false,
+      "properties": {
+        "owners": {
+          "description": "Empty list: the pattern clears ownership.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Owners",
+          "type": "array"
+        },
+        "pattern": {
+          "minLength": 1,
+          "title": "Pattern",
+          "type": "string"
+        }
+      },
+      "required": [
+        "pattern"
+      ],
+      "title": "CodeOwnersRule",
+      "type": "object"
+    },
     "Collector": {
       "additionalProperties": false,
       "properties": {
@@ -118,6 +167,18 @@
     "Source": {
       "additionalProperties": false,
       "properties": {
+        "codeowners": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CodeOwners"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "CODEOWNERS rules, to find the owner of each finding's file."
+        },
         "kind": {
           "enum": [
             "git",
@@ -138,6 +199,7 @@
           "type": "array"
         },
         "owners": {
+          "description": "Every owner named for this source.",
           "items": {
             "minLength": 1,
             "type": "string"

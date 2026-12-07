@@ -17,7 +17,7 @@ Aider une application ou une organisation à **préparer et piloter** sa migrati
 | Direction / achats | Calendrier, dépendances fournisseurs, coûts à prévoir |
 
 ### Non-objectifs (à tenir)
-- Pas de nouveau scanner de code : on **importe** les CBOM (CBOMkit, sonar-cryptography…).
+- Pas de scanner de code généraliste : le détecteur intégré se limite à un **catalogue d'API crypto** (appels résolus par les imports, lecture seule, jamais de build) ; les CBOM des autres outils (cdxgen, CBOMkit, sonar-cryptography…) restent importés et fusionnés.
 - Pas de « score quantum-safe » ni de certification.
 - Pas de détection des faiblesses annoncées (non publiées).
 - Aucune action en écriture sur les systèmes analysés (lecture seule).
@@ -190,7 +190,7 @@ Hypothèse : 1 à 2 développeurs. Durées indicatives.
 
 **Fin de phase :** tests verts en CI ; chaque certificat et chaque CBOM du jeu de test est classé dans la bonne famille.
 
-**Statut (5 déc. 2026) : terminée en local.** 145 tests verts sous Python 3.12, 3.13 et 3.14 ; lint et formatage propres ; workflow CI écrit, pas encore exécuté sur GitHub (dépôt non publié). Livrables :
+**Statut (5 déc. 2026) : terminée.** 145 tests verts sous Python 3.12, 3.13 et 3.14, en local et en CI GitHub (run 47567492337) ; lint et formatage propres. Livrables :
 - `src/crypto_impact/` : expressions (`expr.py`), taxonomie (`taxonomy.py` + `data/taxonomy.yaml` : 8 familles, 104 familles CycloneDX, 76 OID), import CBOM (`cbom.py`), import de certificats (`certs.py`), annonces (`advisory.py`), enveloppe (`envelope.py`), CLI (`cli.py`) ;
 - 4 scénarios fournis, schémas JSON dans `schemas/`, documentation dans `docs/` ;
 - jeu de test : 13 certificats (dont ML-DSA, SLH-DSA), 5 exemples CycloneDX officiels, 1 CBOM d'application, annonces valides et invalides, enveloppe d'exemple.
@@ -200,7 +200,7 @@ Constats en chemin : les exemples CBOM officiels contiennent deux OID incohéren
 ### Phase 1 — Collecteur local : dépôts (MVP)
 - S'exécute sur le poste d'un admin ou en CI, avec les accès git déjà présents.
 - Entrée : liste de dépôts GitHub / GitLab ou chemins locaux ; clone superficiel en lecture seule.
-- Lancement des scanners externes : cdxgen `--include-crypto`, cbomkit-theia `dir` ; sonar-cryptography en option.
+- Détecteur intégré (appels d'API crypto dans le code, Python / Go / Java) ; scanners externes : cdxgen `--include-crypto`, cbomkit-theia `dir` (clés, certificats) ; sonar-cryptography en option.
 - Import et fusion des CBOM 1.6 / 1.7 ; dédoublonnage entre scanners.
 - Propriétaires depuis `CODEOWNERS`.
 - Stockage SQLite (graphe) ; comparaison annonce ↔ inventaire (hybrides inclus).
@@ -208,6 +208,100 @@ Constats en chemin : les exemples CBOM officiels contiennent deux OID incohéren
 - Différence entre deux analyses.
 
 **Fin de phase :** sur 3–5 dépôts publics de langages différents, une annonce « ECDSA affaibli » produit la liste correcte des fichiers et lignes, avec propriétaires.
+
+**Statut (6 déc. 2026) : en cours.** 228 tests verts. Fait :
+- **détecteur intégré** (`detector.py`, catalogue `data/detector-catalog.yaml`, commande `crypto-impact detect`, scanner `detector` du collecteur) : Python par `ast`, Go et Java par tree-sitter (grammaires en wheels, aucun outil externe) ; appels résolus par les imports (alias, `from … import`, imports Java `*`), arguments lus s'ils sont littéraux ou constantes du fichier ; un paramètre non résolu (taille de clé, courbe, nom JCA) est signalé comme tel, l'actif est gardé ; références sans appel (`digestmod=hashlib.sha256`, `crypto.SHA256`, `x509.ECDSAWithSHA256`) ; fichiers de test ignorés par défaut ; langages non lus (JS/TS, C#, Rust…) comptés en « non inspecté » ; sortie CBOM 1.7 classée par la propriété `crypto-impact:algorithm` ;
+- **Python approfondi** (6 déc.) :
+  - catalogue : types de clés (`isinstance(k, rsa.RSAPublicKey)`, annotations), clés chargées depuis des fichiers (algorithme non visible, donc « non classé »), PyNaCl, python-ecdsa, python-rsa, pyOpenSSL, bcrypt, passlib (`CryptContext(schemes=[…])`), PyJWT, python-jose, josepy, paramiko, PyCryptodome complété (`Cryptodome` est un alias de `Crypto`) ;
+  - noms JOSE par table (`"ES256"` → ECDSA P-256) et listes (`algorithms=["RS256", "HS256"]`, une détection par entrée) ;
+  - valeurs : constantes de fonction (une seule affectation), de classe (`self.KEY_SIZE`), de module ; une variable locale masque la constante de même nom ; valeur réglée à l'exécution affichée avec son défaut sans être tenue pour sûre (`def f(key_size=2048)`, `opts.get("hash_type", "md5")`, `getattr(hashlib, …)`) ;
+  - fournisseurs déclarés dans le catalogue (`cryptography`, PyNaCl, PyCryptodome…) : avec `--deps`, leur code n'est pas relu, leur version est listée ; les autres bibliothèques (PyJWT, paramiko…) sont relues et leur API est aussi détectée chez l'appelant ;
+- **dépendances** (`--deps`, `dependencies.py`) : lecture d'un environnement Python que l'utilisateur a installé lui-même (venv ou `site-packages`), sans rien installer ni exécuter ; paquets atteints depuis les imports du projet, directement ou par d'autres paquets (`--dep` pour restreindre) ; bibliothèque standard, bibliothèques modélisées par le catalogue (`cryptography`…) et copie installée du projet non relues ; chaque constat porte le paquet, sa version, la chaîne d'arrivée (`pydantic > email-validator > dnspython`) et les lignes d'import du projet (propriétaires CODEOWNERS) ; **atteint ou non** : graphe des modules (imports relatifs compris, `__init__` des paquets parents) depuis les imports du projet, le code présent dans un paquet mais qu'aucun import statique n'atteint est rapporté « ailleurs dans le paquet » ; section « By dependency » du rapport ; SARIF limité aux lignes d'import. Essai réel : sigstore-python, 22 dépendances lues en 3,5 s ; PyJWT et securesystemslib atteints, le DNSSEC de dnspython (tiré par email-validator) « ailleurs ». Limites : atteint = module chargé, pas fonction appelée ; imports dynamiques non suivis. Maven, Gradle et Go reconnus et refusés en attendant (voir `AMELIORATIONS.md`) ;
+- `crypto-impact scan` (`collector.py`) : clone superficiel (sans hooks, sans sous-modules, URL avec identifiants refusée) ou dossier local ; cdxgen et cbomkit-theia lancés en processus séparés, hors de l'arborescence analysée, cdxgen avec `--no-install-deps` ; sorties validées contre le schéma CycloneDX ; fusion avec références préfixées par scanner ; clés et extraits de code retirés ; chemins rendus relatifs ; scanner absent, en échec ou hors délai → « non inspecté » ;
+- `CODEOWNERS` (`owners.py`, syntaxe GitHub/GitLab, la dernière règle gagne), règles transmises dans l'enveloppe (champ `codeowners`) ;
+- `crypto-impact impact` (`impact.py`, `report.py`) : annonce ou scénario × enveloppes / CBOM / certificats ; hybrides, `one_of`, exclusions, taille de clé, courbes (alias P-256 = secp256r1), groupes TLS ; rapports Markdown, JSON, SARIF ; `--fail-on` pour la CI ; actifs non classés dans une section à part, jamais « sains ».
+
+**Durcissement Python (7 déc. 2026)** : les alias d'import respectent les portées lexicales ;
+les défauts d'exécution restent des indices distincts des valeurs résolues après l'aller-retour
+CBOM ; `--dep` filtre les constats sans couper les chaînes d'imports transitives. Le chemin
+statique observé ne prouve ni le chargement du module ni l'appel d'une fonction. `scan` utilise
+le détecteur intégré par défaut ; les scanners externes doivent être sélectionnés explicitement.
+`impact` refuse les avis d'implémentation non pris en charge et les avis retirés. La couverture
+est visible dans les trois formats et `--require-coverage` renvoie 4 si elle est incomplète
+ou inconnue, indépendamment de `--fail-on`.
+
+Essai de régression sur le même checkout sigstore-python (`c98a5c4`) et son venv existant :
+le scénario de rupture des clés publiques classiques donne 45 constats groupés `affected`,
+dont 8 dans le projet, 25 dans des modules atteints statiquement et 12 ailleurs dans dnspython.
+Avec `--dep pyjwt`, les 8 constats du projet et les 13 de PyJWT restent. Aucune attribution
+CODEOWNERS : le fichier de ce checkout ne contient pas de règle avec motif et propriétaire.
+Ce n'est ni un nouveau lot indépendant ni une mesure de couverture réelle à l'exécution.
+
+**Quatrième lot Python indépendant (7 déc. 2026)** : [protocole, référence et résultats](docs/python-holdout-4.md).
+Sur 20 fichiers de cinq dépôts neufs, le détecteur localise 39 des 55 emplacements annotés
+contre 3 pour Sonar Cryptography 1.6.1. Quatre concordances du détecteur identifient le type ou
+le chargement d'une clé plutôt que l'opération attendue. Le venv rend visibles Paramiko
+sous Fabric et dnspython sous FastAPI via email-validator, sans prouver leur usage à
+l'exécution. Le triage SHA-1 local confirme que les sites sont repérables, mais il faut
+encore distinguer leurs rôles et tester l'attribution avec une équipe propriétaire.
+
+Reste : qualifier les preuves Python par opération et améliorer le triage et la provenance.
+SQLite, différence entre deux analyses et plusieurs dépôts par commande sont différés.
+
+**Constat bloquant pour le critère de fin de phase** (essai sur golang-jwt, node-jsonwebtoken, java-jwt, pyjwt avec cdxgen 12.9.3 et cbomkit-theia) : aucun des deux scanners, dans cette configuration, ne détecte l'**usage d'algorithmes dans le code source**. Ils trouvent les fichiers de clés et de certificats, et des secrets (jetons JWT de test). Le code ECDSA de ces bibliothèques n'apparaît pas. cdxgen a besoin du moteur `atom` (JDK requis) pour analyser le code JS/Java ; sonar-cryptography demande un serveur SonarQube. **Levé par le détecteur intégré** (section 9), mesures ci-dessous.
+
+Comparaison sur des applications réelles (vérité terrain : fichiers hors tests appelant directement une API crypto, repérés par motifs ; voir `AMELIORATIONS.md`) :
+| Application | Langage | Fichiers crypto | sonar-cryptography 1.6.1 | Détecteur intégré |
+|---|---|---|---|---|
+| smallstep/certificates | Go | 14 | 13 (92 %), 23 s | **14 (100 %)**, 0,4 s |
+| signalapp/Signal-Server | Java, sans build | 24 | 22 (91 %), 220 s | **24 (100 %)**, 0,6 s |
+| certbot/certbot | Python | 8 | 1 (12 %), 17 s | **8 (100 %)**, 0,4 s |
+| mitmproxy/mitmproxy | Python | 6 | 0, 23 s | **6 (100 %)**, 0,6 s |
+| projet de référence | Java / Python / Go | 5 / 5 / 4 | 5 / 5 / 2 | 5 / 5 / 4 |
+
+**Contre-essai sur 8 dépôts jamais vus** (6 déc. 2026, catalogue non retouché entre les deux essais). Deux vérités terrain : A, mêmes motifs d'appel qu'au-dessus ; B, **indépendante du catalogue**, fichiers qui importent un module crypto porteur d'algorithme (BouncyCastle, PyNaCl, `x/crypto/*` compris). Tests, exemples, docs et dépendances embarquées exclus.
+| Dépôt | Langage | sonar-cryptography A · B | cdxgen + theia A · B | Détecteur A · B | Durée sonar / détecteur |
+|---|---|---|---|---|---|
+| FiloSottile/age | Go | 3/5 · 3/13 | 0 · 0 | **5/5 · 8/13** | 12 s / 0,6 s |
+| cloudflare/cfssl | Go | 15/22 · 15/35 | 0 · 0 | **21/22 · 26/35** | 15 s / 0,6 s |
+| go-acme/lego | Go | 15/21 · 15/26 | 0 · 0 | **21/21 · 21/26** | 35 s / 1,4 s |
+| paramiko | Python | 3/8 · 3/15 | 0 · 0 | **7/8 · 13/15** | 11 s / 0,5 s |
+| sigstore-python | Python | 1/8 · 1/15 | 0 · 0 | **8/8 · 10/15** | 11 s / 0,4 s |
+| Netflix/lemur | Python | 1/8 · 3/14 | 0 · 0 | **6/8 · 9/14** | 16 s / 0,6 s |
+| spring-security | Java | 23/32 · 23/54 | 1/32 · 1/54 | **32/32 · 32/54** | 699 s / 2,1 s |
+| apache/tomcat | Java | **échec** (débordement de pile de l'analyseur Java, même avec `-Xss64m`) | 0 · 0 | **7/7 · 7/12** | — / 2,9 s |
+
+- sonar-cryptography ne trouve **aucun fichier** que le détecteur manque, sur aucun dépôt.
+- Manques réels en A : 1 (`paramiko/ed25519key.py`, PyNaCl). Les 3 autres sont des faux positifs des motifs (classe `Cipher` d'un modèle de base de données, commentaires).
+- Manques en B (58 fichiers), examinés un par un : la plupart ne choisissent aucun algorithme (`hmac.Equal`, `MessageDigest.isEqual`, `serialization.Encoding`, `cryptobyte`, constantes OCSP) ; ensuite le code qui manipule des clés d'un type donné sans les créer (`case *rsa.PrivateKey:`, `isinstance(k, rsa.RSAPublicKey)`, `RSAPublicKey` passé à Nimbus JOSE) ; enfin des trous du catalogue : BouncyCastle (6 fichiers de spring-security), PyNaCl, `hmac.HMAC`, `x/crypto/ssh`, `ocsp.CreateResponse`. Liste dans `AMELIORATIONS.md`.
+- Précision : 40 détections tirées au hasard, 40 justes (dont 6 vérifications ou listes d'algorithmes acceptés, pertinentes pour l'impact).
+- Règle pour la suite : un ajout au catalogue fait d'après ces dépôts se mesure sur un **troisième** lot jamais vu.
+
+**Troisième lot, Python seul** (6 déc. 2026), mesuré avec le catalogue enrichi d'après le deuxième lot, avant toute retouche :
+| Dépôt | Fichiers B | sonar-cryptography A · B | Détecteur A · B | Durée sonar / détecteur |
+|---|---|---|---|---|
+| pallets/itsdangerous | 1 | aucun actif (« No cryptography assets were detected ») | **1/1 · 1/1** | 7 s / 0,5 s |
+| magic-wormhole | 5 | 1/3 · 1/5 | **3/3 · 5/5** | 13 s / 0,6 s |
+| keylime | 24 | 1/20 · 1/24 | **14/20 · 18/24** | 17 s / 1,5 s |
+| django | 11 | aucun actif | **3/3 · 11/11** | 46 s / 4,7 s |
+| ansible | 18 | 1/15 · 1/18 | **13/15 · 17/18** | 38 s / 4,0 s |
+| saltstack/salt | 47 | 5/35 · 5/47 | **34/35 · 37/47** | 67 s / 13 s |
+
+- Les manques en A (10) sont tous des faux positifs des motifs (module `algorithms` de keylime, dictionnaire `algorithms.get` de salt, chaîne de commande shell d'ansible) : 100 % des vrais appels directs trouvés.
+- Manques réels en B : `getattr(hashlib, opts.get("hash_type", "md5"))`, algorithme lu dans la configuration (7 fichiers de salt, 1 de keylime). Ajouté ensuite (algorithme « réglé à l'exécution », défaut affiché) : salt 47/47, ansible 18/18, keylime 19/24, ces chiffres-là n'étant plus indépendants. Ce qui reste ne choisit aucun algorithme (`serialization.Encoding`, `hmac.compare_digest`, imports de types).
+- sonar-cryptography ne trouve aucun fichier que le détecteur manque.
+
+Fichiers signalés hors de la vérité terrain (4) : tous vérifiés, de vrais usages manqués par les motifs (`rsa.generate_private_key` sur plusieurs lignes, constantes `x509.SHA256WithRSA`…). Limite de la mesure : la vérité terrain et le catalogue partent des mêmes API, le 100 % mesure la couverture de ces API, pas celle de bibliothèques absentes du catalogue (BouncyCastle, pycryptodome partiel, JS/TS non lu). Le détecteur ne suit pas les valeurs entre fonctions : `key_size=<paramètre>` donne « RSA, taille non résolue » (évalué « possiblement touché » quand l'annonce dépend de la taille).
+
+Essai cdxgen 12.9.3 + atom 2.5.6 (JRE Temurin 25, avec `-t` par langage) sur les mêmes dépôts :
+| Dépôt | Analyseur | Résultat |
+|---|---|---|
+| pyjwt (`-t python`) | atom | aucun actif crypto (16 s) |
+| node-jsonwebtoken (`-t js`) | atom | aucun actif crypto (« slices empty or lack appropriate tags ») |
+| golang-jwt (`-t go`) | golem | 28 « matériaux » qui sont des noms d'identifiants (`ErrInvalidKey`, `tokenHeader`…), 1 algorithme : inexploitable |
+| java-jwt (`-t java`) | atom | aucun ; Java exige un build |
+
+**Danger constaté :** avec un Java disponible et `-t java`, cdxgen a lancé `./gradlew` du dépôt analysé (exécution de code du projet) malgré `--no-install-deps`, téléchargé Gradle dans `~/.gradle` et créé `.gradle/` dans le dépôt. Parade en place : le collecteur lance cdxgen avec `CDXGEN_ALLOWED_COMMANDS=git` (liste blanche de cdxgen : toute autre commande est bloquée). Vérifié : plus de build, rien d'écrit. Test de non-régression ajouté.
 
 ### Phase 2 — Plateforme de suivi
 - API d'ingestion (enveloppe de scan + CBOM), jetons d'envoi par périmètre, envois idempotents.
@@ -287,6 +381,7 @@ Constats en chemin : les exemples CBOM officiels contiennent deux OID incohéren
 | Licence | Apache-2.0 (proposé) |
 | Premier fournisseur cloud | GCP (proposé par l'utilisateur) |
 | Pilote | À définir |
+| Détection dans le code source (phase 1) | **Détecteur intégré** (`detector.py` + catalogue YAML ; Python, Go, Java), selon la règle convenue le 5 déc. : au moins aussi bon que sonar-cryptography en Go et Java, nettement meilleur en Python (mesures en phase 1). cdxgen et cbomkit-theia gardés pour les fichiers de clés et certificats ; sonar-cryptography reste un complément optionnel (`AMELIORATIONS.md`). cdxgen + atom écarté (aucun résultat utile) |
 
 ---
 

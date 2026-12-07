@@ -15,11 +15,15 @@ from jsonschema import Draft7Validator
 from referencing import Registry, Resource
 
 from . import expr as ex
-from .model import Classification, CryptoAsset, Occurrence, weakest
+from .model import Classification, CryptoAsset, Occurrence, RuntimeDefault, weakest
 from .resources import list_files, load_json
 from .taxonomy import CONFIRMED, PROBABLE, Taxonomy, default_taxonomy
 
 SUPPORTED_SPEC_VERSIONS = ("1.6", "1.7")
+NOT_INSPECTED_PROPERTY = "crypto-impact:not-inspected"
+DETECTOR_CATALOG_PROPERTY = "crypto-impact:detector-catalog"
+UNRESOLVED_PROPERTY = "crypto-impact:unresolved"
+RUNTIME_DEFAULTS_PROPERTY = "crypto-impact:runtime-defaults"
 
 _KEY_SIZE = re.compile(r"(?<!\d)(1024|1536|2048|3072|4096|6144|7680|8192|15360)(?!\d)")
 
@@ -178,11 +182,16 @@ def _asset(
     certp = cp.get("certificateProperties") or {}
     suites = pp.get("cipherSuites") or []
 
+    unresolved = property_values(comp, UNRESOLVED_PROPERTY)
     key_size = mp.get("size")
     name = comp.get("name")
-    if key_size is None and name and ex.families(classification.expr) & {"IFP", "DLP-FF"}:
-        match = _KEY_SIZE.search(name)
-        key_size = int(match.group(1)) if match else None
+    if key_size is None and ex.families(classification.expr) & {"IFP", "DLP-FF"}:
+        identifier = ap.get("parameterSetIdentifier") or ""
+        if _property(comp, ALGORITHM_PROPERTY) and re.fullmatch(r"[0-9]{1,6}", identifier):
+            key_size = int(identifier)
+        elif name and not unresolved:
+            match = _KEY_SIZE.search(name)
+            key_size = int(match.group(1)) if match else None
 
     details = {
         k: str(certp[k])
@@ -191,6 +200,12 @@ def _asset(
     }
     if mp.get("type"):
         details["materialType"] = str(mp["type"])
+    if dependency := _property(comp, DEPENDENCY_PROPERTY):
+        details["dependency"] = dependency
+    if dependency_path := _property(comp, DEPENDENCY_PATH_PROPERTY):
+        details["dependency_path"] = dependency_path
+    if _property(comp, REACHABLE_PROPERTY) == "false":
+        details["reachable"] = "false"
 
     return CryptoAsset(
         ref=ref,
@@ -200,7 +215,7 @@ def _asset(
         primitive=ap.get("primitive"),
         algorithm_family=ap.get("algorithmFamily"),
         parameter_set=ap.get("parameterSetIdentifier"),
-        curve=ap.get("ellipticCurve") or ap.get("curve"),
+        curve=ap.get("ellipticCurve") or ap.get("curve") or _described_curve(comp),
         oid=cp.get("oid"),
         key_size=key_size,
         protocol=pp.get("type"),
@@ -211,7 +226,70 @@ def _asset(
         occurrences=_occurrences(comp),
         parent=parent,
         details=details,
+        unresolved=tuple(unresolved),
+        runtime_defaults=_runtime_defaults(comp, unresolved),
     )
+
+
+ALGORITHM_PROPERTY = "crypto-impact:algorithm"
+"""CycloneDX property naming the algorithm in taxonomy terms when ``algorithmFamily`` cannot.
+
+CycloneDX has no family value for "an RSA key" or "an EC key" (only RSASSA-PSS, ECDSA...);
+our detector knows it is RSA without knowing the scheme, so it says so here.
+"""
+
+
+DEPENDENCY_PROPERTY = "crypto-impact:dependency"
+"""Set when the asset was found inside a dependency: "<package> <version>"."""
+
+DEPENDENCY_PATH_PROPERTY = "crypto-impact:dependency-path"
+"""How the project pulls the dependency in: "pydantic 2.1 > email-validator 2.4 > dnspython 2.9"."""
+
+REACHABLE_PROPERTY = "crypto-impact:reachable"
+""""false" when no static import chain from the project reaches the dependency code."""
+
+DEPENDENCY_PREFIX = "python-env:"
+"""Location prefix of an occurrence inside a dependency (path relative to site-packages)."""
+
+
+def property_values(container: dict[str, Any], name: str) -> list[str]:
+    return [
+        str(prop["value"])
+        for prop in container.get("properties") or []
+        if isinstance(prop, dict) and prop.get("name") == name and prop.get("value")
+    ]
+
+
+def _property(comp: dict[str, Any], name: str) -> str | None:
+    return next(iter(property_values(comp, name)), None)
+
+
+def _runtime_defaults(comp: dict[str, Any], unresolved: list[str]) -> dict[str, RuntimeDefault]:
+    raw = _property(comp, RUNTIME_DEFAULTS_PROPERTY)
+    if not raw or not unresolved:
+        return {}
+    try:
+        values = json.loads(raw)
+    except (ValueError, RecursionError):
+        return {}
+    if not isinstance(values, dict):
+        return {}
+    return {
+        key: value
+        for key in unresolved
+        if isinstance(value := values.get(key), str)
+        or type(value) is int
+        or (isinstance(value, list) and all(isinstance(item, str) for item in value))
+    }
+
+
+_DESCRIBED_CURVE = re.compile(r"\bCurve:\s*([\w-]+)")
+
+
+def _described_curve(comp: dict[str, Any]) -> str | None:
+    """cbomkit-theia puts the curve of a key in the description ("Curve: P-256;...")."""
+    match = _DESCRIBED_CURVE.search(str(comp.get("description") or ""))
+    return match.group(1) if match else None
 
 
 def _related_refs(props: dict[str, Any]) -> list[str]:
@@ -310,12 +388,22 @@ class _Resolver:
                 candidates.append(("algorithmFamily", e, CONFIRMED))
             else:
                 notes.append(f"unknown algorithmFamily {family!r}")
+        declared = _property(comp, ALGORITHM_PROPERTY)
+        if declared:
+            e = self.tax.algorithm_expr(declared)
+            if e is not None:
+                candidates.append(("detector", e, CONFIRMED))
+            else:
+                notes.append(f"unknown {ALGORITHM_PROPERTY} {declared!r}")
         oid = cp.get("oid")
         if oid:
             info = self.tax.for_oid(oid)
             if info is not None:
                 candidates.append((f"oid ({info.name})", info.expr, CONFIRMED))
-        if name:
+        unresolved = property_values(comp, UNRESOLVED_PROPERTY)
+        if unresolved:
+            notes.append(f"not resolved statically: {', '.join(unresolved)}")
+        elif name:
             e = self.tax.for_name(name)
             if e is not None:
                 candidates.append(("name", e, PROBABLE))

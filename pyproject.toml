@@ -29,6 +29,9 @@ dependencies = [
   "pydantic>=2.10",
   "pyyaml>=6.0",
   "referencing>=0.35",
+  "tree-sitter>=0.25",
+  "tree-sitter-go>=0.25",
+  "tree-sitter-java>=0.23",
   "typer>=0.15",
 ]
 

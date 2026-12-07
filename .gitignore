@@ -19,6 +19,9 @@ htmlcov/
 /out/
 *.sarif
 
+# Local MCP configuration
+.mcp.json
+
 # OS / editors
 .DS_Store
 .idea/
